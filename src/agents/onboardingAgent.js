@@ -82,46 +82,61 @@ RULES:
     parts: [{ text: userMessage }]
   });
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  const callModel = async (modelName, timeoutMs) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 1024,
+              responseMimeType: "application/json",
+              responseSchema,
+              thinkingConfig: { thinkingBudget: 0 },
+            },
+          }),
+        }
+      );
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `Gemini API returned ${res.status}`);
+      }
+
+      const data = await res.json();
+      const textOutput = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!textOutput) {
+        throw new Error('Empty response from Gemini onboarding agent.');
+      }
+
+      return JSON.parse(textOutput);
+    } catch (err) {
+      clearTimeout(timeoutId);
+      throw err;
+    }
+  };
 
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents,
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 1024,
-            responseMimeType: "application/json",
-            responseSchema,
-            thinkingConfig: { thinkingBudget: 0 },
-          },
-        }),
+    return await callModel('gemini-3-flash-preview', 10000);
+  } catch (primaryErr) {
+    console.warn('Primary onboarding model timed out or failed, falling back to gemini-3.1-flash-lite:', primaryErr?.message || primaryErr);
+    try {
+      return await callModel('gemini-3.1-flash-lite', 12000);
+    } catch (fallbackErr) {
+      console.error('Fallback onboarding model failed:', fallbackErr);
+      if (fallbackErr?.name === 'AbortError') {
+        throw new Error('The AI took too long to respond. Please click your answer or send again.');
       }
-    );
-    clearTimeout(timeoutId);
-
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData?.error?.message || `Gemini API returned ${res.status}`);
+      throw fallbackErr;
     }
-
-    const data = await res.json();
-    const textOutput = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!textOutput) {
-      throw new Error('Empty response from Gemini onboarding agent.');
-    }
-
-    return JSON.parse(textOutput);
-  } catch (err) {
-    clearTimeout(timeoutId);
-    console.error("Error in runOnboardingAgent:", err);
-    throw err;
   }
 }
