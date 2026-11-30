@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
 import {
     ArrowLeft,
+    ArrowRight,
     FileText,
     Briefcase,
     TrendingUp,
@@ -138,6 +139,7 @@ export default function DashboardPage() {
     const ideaId = searchParams.get('ideaId');
     const { user } = useAuth();
     const [pastIdeas, setPastIdeas] = useState([]);
+    const [historyLoaded, setHistoryLoaded] = useState(false);
     const [historyExpanded, setHistoryExpanded] = useState(false);
 
     useEffect(() => {
@@ -151,7 +153,11 @@ export default function DashboardPage() {
                     }
                 } catch (error) {
                     console.error('History fetch error:', error);
+                } finally {
+                    setHistoryLoaded(true);
                 }
+            } else {
+                setHistoryLoaded(true);
             }
         };
         fetchHistory();
@@ -733,16 +739,16 @@ export default function DashboardPage() {
     ]);
 
     // Dynamic base info derived from live user workflow, Onboarding, or Meeting Room output
-    const activeIdea = verifiedBlueprint?.consensus_strategic_narrative?.improved_summary || startupIdea || "AI-powered digital platform solving local user pain points.";
-    const activeName = verifiedBlueprint?.company_name || (startupIdea ? startupIdea.split(' ').slice(0, 3).join(' ').replace(/[^a-zA-Z0-9 ]/g, '') : "EduBot Myanmar");
+    const activeIdea = verifiedBlueprint?.consensus_strategic_narrative?.improved_summary || startupIdea || "";
+    const activeName = verifiedBlueprint?.company_name || businessInfo?.company_name || businessInfo?.title || (startupIdea ? startupIdea.split(' ').slice(0, 3).join(' ').replace(/[^a-zA-Z0-9 ]/g, '') : "Startup Blueprint");
     const activeAudience = Array.isArray(verifiedBlueprint?.verified_target_personas) && verifiedBlueprint.verified_target_personas.length > 0
         ? verifiedBlueprint.verified_target_personas.map(p => `${p.name || 'Persona'} (${p.role || 'Segment'})`).join(', ')
-        : (businessInfo?.target_customers || "Students, Professionals & Businesses across Myanmar");
-    const activePain = businessInfo?.core_painpoint || "High operational costs and lack of modern automated tools in the local market.";
-    const activeBudget = businessInfo?.budget || "8,000,000 MMK";
+        : (businessInfo?.target_customers || "Target Customers");
+    const activePain = businessInfo?.core_painpoint || "";
+    const activeBudget = businessInfo?.budget || "";
     const activeCAC = verifiedBlueprint?.verified_unit_economics?.verified_cac_usd || 12;
-    const activeType = businessInfo?.business_type || "SaaS / Digital App";
-    const activeCountry = businessInfo?.target_country || "Myanmar";
+    const activeType = businessInfo?.business_type || "Startup";
+    const activeCountry = businessInfo?.target_country || "Global";
 
     const isPhysicalProduct = (() => {
         const text = `${activeType || ''} ${businessInfo?.business_type || ''} ${activeIdea || ''} ${businessInfo?.core_painpoint || ''}`.toLowerCase();
@@ -893,7 +899,7 @@ export default function DashboardPage() {
             ]),
         stack: Array.isArray(digitalPresence?.stack) && digitalPresence.stack.length > 0
             ? digitalPresence.stack
-            : (isPhysicalProduct ? ["Shopify / WooCommerce", "TikTok & Facebook Shop Sync", "Local Order & Inventory API", "KBZPay & WavePay Gateway", "Logistics Delivery Portal"] : ["React Next.js", "Gemini AI API", "Supabase DB", "Tailwind CSS", "Vercel Cloud"]),
+            : (isPhysicalProduct ? ["Shopify / WooCommerce", "TikTok & Facebook Shop Sync", "Local Order & Inventory API", "KBZPay & WavePay Gateway", "Logistics Delivery Portal"] : ["React Next.js", "Gemini AI API", "Neon Postgres", "Tailwind CSS", "Vercel Cloud"]),
         markdown_deliverable: digitalPresence?.markdown_deliverable || `# Digital Presence Specification: ${activeName}\n\n## Website Landing Page Layout\n\n### 1. Hero Section\n- **Heading**: ${isPhysicalProduct ? `Experience superior quality with ${activeName}.` : `Elevate your workflow with ${activeName}.`}\n- **Subheading**: ${activeIdea}\n- **CTA**: ${isPhysicalProduct ? 'Order Now' : 'Get Started Free'}\n\n### 2. Features Grid\n- **Heading**: Tailored for ${activeCountry}\n\n## Recommended Technical Stack\n- Frontend: ${isPhysicalProduct ? 'Shopify / React Next.js Catalog' : 'React Next.js'}\n- Payments: KBZPay & WavePay`
     };
 
@@ -1064,6 +1070,53 @@ export default function DashboardPage() {
     ];
 
     const currentTabInfo = tabsList.find(t => t.id === activeTab);
+
+    const hasAnyIdeaData = Boolean(
+        ideaId ||
+        startupIdea ||
+        refinedConcept ||
+        verifiedBlueprint ||
+        marketResearch ||
+        financeModel ||
+        brandPackage ||
+        digitalPresence ||
+        growthPlan ||
+        businessPlan
+    );
+
+    useEffect(() => {
+        if (historyLoaded && !hasAnyIdeaData && pastIdeas.length > 0) {
+            router.replace(`/dashboard?ideaId=${pastIdeas[0].idea_id}`);
+        }
+    }, [historyLoaded, hasAnyIdeaData, pastIdeas, router]);
+
+    if (historyLoaded && !hasAnyIdeaData && pastIdeas.length === 0) {
+        return (
+            <section className="perplexity-dashboard-container container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100vh - 100px)' }}>
+                <div className="glass-panel" style={{ maxWidth: '520px', textAlign: 'center', padding: '48px 36px' }}>
+                    <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'rgba(0, 242, 254, 0.1)', border: '1px solid rgba(0, 242, 254, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+                        <Lightbulb size={28} color="var(--color-accent)" />
+                    </div>
+                    <h2 style={{ fontSize: '24px', fontWeight: 800, marginBottom: '12px' }}>
+                        {language === 'en' ? 'No Startup Blueprint Yet' : 'လုပ်ငန်းစီမံချက် မရှိသေးပါ'}
+                    </h2>
+                    <p className="auth-copy-dark" style={{ marginBottom: '28px' }}>
+                        {language === 'en'
+                            ? 'Complete the 6-question onboarding interview to generate your personalized startup blueprint, market research, and financial model.'
+                            : 'သင်၏ ကိုယ်ပိုင်လုပ်ငန်းစီမံချက်၊ ဈေးကွက်သုတေသနနှင့် ဘဏ္ဍာရေးအစီအစဉ်ကို ဖန်တီးရန် မေးခွန်း ၆ ခုကို ဖြေဆိုပါ။'}
+                    </p>
+                    <button
+                        type="button"
+                        className="btn-accent-glow full-width"
+                        onClick={() => router.push('/onboarding')}
+                    >
+                        {language === 'en' ? 'Start Onboarding' : 'စတင်လုပ်ဆောင်မည်'}
+                        <ArrowRight size={16} />
+                    </button>
+                </div>
+            </section>
+        );
+    }
 
     return (
         <section className="perplexity-dashboard-container container">

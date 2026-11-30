@@ -24,106 +24,13 @@ const BUSINESS_INFO_KEY = 'agentic:businessInfo';
 const AUTH_KEY = 'agentic:isAuthenticated';
 const CURRENT_IDEA_ID_KEY = 'agentic:currentIdeaId';
 
-const DEFAULT_BUSINESS_INFO = {
-  location: "Yangon, Myanmar",
-  target_country: "Myanmar",
-  budget: "8,000,000 MMK",
-  target_customers: "High School Students, University Undergrads & Parents across Myanmar",
-  business_type: "EdTech / SaaS",
-  experience_level: "Intermediate",
-  goal: "local",
-  core_painpoint: "High private tuition costs and limited access to quality educators outside major cities leave students struggling with complex subjects and exam preparations without 24/7 support.",
-  launch_timeline: "6 months",
-  revenue_stream: "Freemium & Monthly Subscription"
-};
-
-const DEFAULT_STARTUP_IDEA = "EduBot Myanmar is an AI-powered EdTech platform that provides bilingual (Burmese-English) 24/7 tutoring, interactive courses, and personalized learning paths for high school and university students across Myanmar.";
-
-const DEFAULT_CONCEPT_FALLBACK = {
-  concept: "EduBot Myanmar is an AI-powered EdTech platform that provides bilingual (Burmese-English) 24/7 tutoring, interactive courses, and personalized learning paths for high school and university students across Myanmar.",
-  improved_summary: "24/7 bilingual AI tutoring and exam practice customized for Myanmar students.",
-  key_differentiators: [
-    "AI matching engine tailored specifically for high school curricula and university entrance exams.",
-    "Bilingual (Burmese-English) step-by-step problem solver eliminating language barriers.",
-    "Gamified practice tests with instant feedback designed for local study behavior."
-  ],
-  target_audience_refined: "High School Students, University Undergrads & Parents across Myanmar."
-};
-
-const DEFAULT_MARKET_FALLBACK = {
-  tam: "45,000,000,000 MMK TAM",
-  saturation_level: 28,
-  competitors: [
-    { name: "Traditional Offline Tuition Centers", url: "Offline Centers", weakness: "Extremely expensive (200k-500k MMK/mo) and rigid schedules." },
-    { name: "Generic Global AI Chatbots", url: "https://chatgpt.com", weakness: "Lacks Myanmar curriculum alignment and Burmese pedagogical explanations." },
-    { name: "Recorded Video Platforms", url: "https://myanlearn.com", weakness: "One-way video lectures with zero interactive Q&A or instant feedback." }
-  ],
-  opportunities: [
-    "Growing smartphone and mobile data adoption among Myanmar youth seeking self-study alternatives.",
-    "Parents looking for affordable high-quality tutoring during economic inflation.",
-    "Integration of interactive AI practice with local matriculation exam preparation."
-  ],
-  target_personas: [
-    { name: "Student Min Thant", role: "Grade 11 Exam Candidate", pain_points: ["Struggling with Physics & Math without evening tutor access"], budget_limit: "25,000 MMK/mo subscription" },
-    { name: "Parent Daw Hla", role: "Working Mother", pain_points: ["Cannot afford 300,000 MMK monthly private tuition fees"], budget_limit: "50,000 MMK/mo family budget" }
-  ],
-  markdown_deliverable: `# Market Intelligence Report: EduBot Myanmar\n\n## Target Market & Personas\nEduBot Myanmar targets high school students, undergraduates, and parents across Myanmar.\n\n### Ideal Customer Personas (ICPs)\n- **Student Min Thant (Grade 11)**: Needs instant step-by-step homework help late at night.\n- **Parent Daw Hla**: Seeks affordable, reliable quality education support for her children.\n\n## Competitor Mapping\n| Competitor | URL | Weakness |\n|---|---|---|\n| Offline Tuition Centers | Offline | High cost (200k+ MMK) & rigid times |\n| Generic AI Chatbots | https://chatgpt.com | Lacks Myanmar curriculum & Burmese pedagogical style |\n| Recorded Video Apps | https://myanlearn.com | No interactive Q&A or live feedback |\n\n## Market Trends & Opportunities\n- Verified TAM: **45,000,000,000 MMK**\n- High demand for low-cost mobile tutoring.\n- Saturation Level: **28%**.`
-};
-
-const DEFAULT_FINANCE_FALLBACK = {
-  costBreakdown: [
-    { item: "Core Platform & AI Model Tuning", cost: 450000 },
-    { item: "Cloud Servers, Hosting & CDN", cost: 300000 },
-    { item: "Customer Acquisition & Social Video Ads", cost: 525000 },
-    { item: "Customer Support & Operations", cost: 150000 },
-    { item: "Domain, SSL & Local Curriculum Compliance", cost: 75000 }
-  ],
-  revenueForecast: "12,000,000 MMK monthly recurring revenue (MRR) projected by Month 6 via 800 active paid subscribers.",
-  pricingStrategy: "Freemium access tier (Basic AI tutoring) + Pro Subscription at 15,000 MMK/month for unlimited practice & live exam feedback.",
-  breakevenMonth: 4,
-  markdown_deliverable: `# Financial Model & Projections: EduBot Myanmar\n\n## Startup Capital Allocation\nBelow is the itemized monthly burn allocation:\n\n| Expense Item | Monthly Cost (MMK) |\n|---|---|\n| Core Platform & AI Model Tuning | 450,000 MMK |\n| Cloud Servers, Hosting & CDN | 300,000 MMK |\n| Customer Acquisition & Social Ads | 525,000 MMK |\n| Customer Support & Operations | 150,000 MMK |\n| Domain & Curriculum Compliance | 75,000 MMK |\n| **Total Run-rate** | **1,500,000 MMK/mo** |\n\n## Revenue Forecast\n- Projecting **Month 4 Breakeven**.\n- Targeting 800 active paid students by Month 6 (12,000,000 MMK MRR).\n\n## Pricing Strategy\n- **Freemium Tier**: Free basic homework solver\n- **Pro Tier**: 15,000 MMK/mo (Unlimited practice tests & AI step-by-step explanations)`
-};
-
-const DEFAULT_BRAND_FALLBACK = {
-  names: ["EduBot Myanmar", "BurmaLearn AI", "PinyaTutor", "SmartStudent MM", "NextGen Academy"],
-  tagline: "24/7 AI tutoring customized for Myanmar students.",
-  voice: "Encouraging, pedagogical, clear, bilingual (Burmese/English), and accessible.",
-  palette: { primary: "#1e1b4b", secondary: "#38bdf8", background: "#0f172a" },
-  logoConcept: "A glowing digital graduation cap intertwined with an AI neural network node, representing futuristic education for Myanmar youth.",
-  markdown_deliverable: `# Brand Identity & Style Guide: EduBot Myanmar\n\n## Brand Naming Suggestions\n1. **EduBot Myanmar** (Primary suggestion)\n2. **BurmaLearn AI**\n3. **PinyaTutor**\n4. **SmartStudent MM**\n\n## Brand Voice Guidelines\n- **Encouraging & Pedagogical**: Explaining patiently step-by-step.\n- **Bilingual**: Clear Burmese explanations alongside accurate English terminology.`
-};
-
-const DEFAULT_DIGITAL_FALLBACK = {
-  landingPageOutline: [
-    { section_id: "hero", title: "Master your exams with EduBot 24/7 AI Tutor.", body: "Bilingual tutoring tailored specifically to Myanmar high school and university curricula. No expensive tuition required.", cta_text: "Start Learning Free" },
-    { section_id: "features", title: "Interactive Step-by-Step Explanations", body: "Snap a photo of any difficult homework problem or textbook question and get instant pedagogical step-by-step guidance in Burmese.", cta_text: "Try Demo Question" },
-    { section_id: "pricing", title: "Affordable plans for every student", body: "Freemium access for all, plus a low-cost Pro tier priced under a fraction of traditional private tuition.", cta_text: "Explore Plans" }
-  ],
-  features: [
-    "Bilingual Homework Solver & Explainer",
-    "Myanmar Curriculum Practice Test Engine",
-    "Personalized Exam Readiness Dashboard"
-  ],
-  stack: ["React Next.js", "Gemini 2.5 AI API", "Supabase DB", "Tailwind CSS", "Vercel Cloud"],
-  markdown_deliverable: `# Digital Presence Specification: EduBot Myanmar\n\n## Website Landing Page Layout\n\n### 1. Hero Section\n- **Heading**: Master your exams with EduBot 24/7 AI Tutor.\n- **Subheading**: Bilingual tutoring tailored specifically to Myanmar high school and university curricula.\n- **CTA**: Start Learning Free\n\n### 2. Features Grid\n- **Heading**: Interactive Step-by-Step Explanations\n\n## Key App Capabilities\n- Bilingual Homework Solver & Explainer\n- Myanmar Curriculum Practice Test Engine\n- Personalized Exam Readiness Dashboard\n\n## Recommended Technical Stack\n- Frontend: React Next.js\n- API & Orchestration: Node.js (deepagents)\n- Hosting: Vercel Cloud`
-};
-
-const DEFAULT_MARKETING_FALLBACK = {
-  channels: ["TikTok & Facebook Short Video Ads", "Direct Campus / School Ambassador Networks", "Viral Referral Invite Codes"],
-  acquisitionPlan: "Target students and parents across Myanmar using short educational problem-solving videos on TikTok and Facebook ($12 CAC) combined with student referral contests.",
-  roadmap90Day: [
-    "Days 1-30: Launch Bilingual MVP with Grade 10-12 Math & Science solvers; onboard 200 student beta testers.",
-    "Days 31-60: Launch TikTok & Facebook educational mini-lessons and activate campus ambassador referral contest.",
-    "Days 61-90: Introduce Pro subscription tier (15,000 MMK/mo) and expand subject database to University level."
-  ],
-  markdown_deliverable: `# Growth & Marketing Plan: EduBot Myanmar\n\n## Acquisition Channels\n1. **TikTok & Facebook Video Ads**: Short problem-solving clips targeting students.\n2. **Campus Ambassador Networks**: Student leaders sharing invite codes.\n3. **Viral Referral Program**: Invite 3 friends for 1 free month of Pro.\n\n## Launch Roadmap (First 90 Days)\n- **Phase 1 (Days 1-30)**: Alpha launch with 200 active student testers.\n- **Phase 2 (Days 31-60)**: Push social video content & student referrals.\n- **Phase 3 (Days 61-90)**: Open paid Pro tier at 15,000 MMK/mo.`
-};
+const EMPTY_BUSINESS_INFO = {};
 
 export function WorkflowProvider({ children }) {
   const { language } = useLanguage();
   const [rawUserIdea, setRawUserIdea] = useState('');
   const [validationResult, setValidationResult] = useState(null);
-  const [businessInfo, setBusinessInfo] = useState(DEFAULT_BUSINESS_INFO);
+  const [businessInfo, setBusinessInfo] = useState(EMPTY_BUSINESS_INFO);
   const [currentIdeaId, setCurrentIdeaId] = useState(null);
   const [onboardingChatHistory, setOnboardingChatHistory] = useState([]);
   const [onboardingProgress, setOnboardingProgress] = useState(0);
@@ -167,9 +74,6 @@ export function WorkflowProvider({ children }) {
     const savedIdea = localStorage.getItem(STARTUP_IDEA_KEY);
     if (savedIdea) {
       setRawUserIdea(savedIdea);
-    } else {
-      localStorage.setItem(STARTUP_IDEA_KEY, DEFAULT_STARTUP_IDEA);
-      setRawUserIdea(DEFAULT_STARTUP_IDEA);
     }
 
     // Business questionnaire info
@@ -180,9 +84,6 @@ export function WorkflowProvider({ children }) {
       } catch (e) {
         console.error("Error parsing stored businessInfo:", e);
       }
-    } else {
-      localStorage.setItem(BUSINESS_INFO_KEY, JSON.stringify(DEFAULT_BUSINESS_INFO));
-      setBusinessInfo(DEFAULT_BUSINESS_INFO);
     }
 
     // Verified Blueprint
@@ -711,12 +612,12 @@ export function WorkflowProvider({ children }) {
   const triggerRediscovery = async (changedModelName, updatedModelDirect = null) => {
     const key = getApiKey();
     
-    let currentRefined = refinedConcept || DEFAULT_CONCEPT_FALLBACK;
-    let currentMarket = marketResearch || DEFAULT_MARKET_FALLBACK;
-    let currentFinance = financeModel || DEFAULT_FINANCE_FALLBACK;
-    let currentBrand = brandPackage || DEFAULT_BRAND_FALLBACK;
-    let currentDigital = digitalPresence || DEFAULT_DIGITAL_FALLBACK;
-    let currentGrowth = growthPlan || DEFAULT_MARKETING_FALLBACK;
+    let currentRefined = refinedConcept || {};
+    let currentMarket = marketResearch || {};
+    let currentFinance = financeModel || {};
+    let currentBrand = brandPackage || {};
+    let currentDigital = digitalPresence || {};
+    let currentGrowth = growthPlan || {};
 
     if (updatedModelDirect) {
       if (changedModelName === 'overview') currentRefined = updatedModelDirect;
@@ -1003,6 +904,7 @@ export function WorkflowProvider({ children }) {
     setDigitalPresence(null);
     setGrowthPlan(null);
     setBusinessPlan(null);
+    setVerifiedBlueprint(null);
     updateCurrentIdeaId(null);
     
     // Clear onboarding state
@@ -1011,9 +913,17 @@ export function WorkflowProvider({ children }) {
     
     // Clear idea and business info state and storage
     setRawUserIdea('');
-    setBusinessInfo(DEFAULT_BUSINESS_INFO);
+    setBusinessInfo(EMPTY_BUSINESS_INFO);
     localStorage.removeItem(STARTUP_IDEA_KEY);
     localStorage.removeItem(BUSINESS_INFO_KEY);
+    localStorage.removeItem('agentic:verifiedBlueprint');
+    localStorage.removeItem('agentic:refinedConcept');
+    localStorage.removeItem('agentic:marketResearch');
+    localStorage.removeItem('agentic:financeModel');
+    localStorage.removeItem('agentic:brandPackage');
+    localStorage.removeItem('agentic:digitalPresence');
+    localStorage.removeItem('agentic:growthPlan');
+    localStorage.removeItem('agentic:businessPlan');
 
     setAgentProgress({
       refinement: 'idle',
