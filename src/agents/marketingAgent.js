@@ -1,4 +1,4 @@
-import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { callStructuredGemini } from './geminiStructured';
 
 const GrowthPlanSchema = {
   type: "object",
@@ -39,14 +39,6 @@ CRITICAL GUARDRAILS:
 - Blueprint Alignment: You MUST strictly respect all constraints, exclusions, and requirements specified in the Refined Startup Concept. For example, if the concept contains "Please Don't Use AI" or "No AI", you must NOT suggest AI-driven marketing strategies or AI assistants in the channels, acquisitionPlan, or roadmap; propose traditional marketing, community events, organic search, or non-AI digital channels instead. If it is a mobile app, prioritize mobile store channels.`;
 
 export async function runMarketingAgent(refinedConcept, businessInfo, marketResearch, apiKey, language) {
-  const model = new ChatGoogleGenerativeAI({
-    apiKey: apiKey,
-    model: 'gemini-3-flash-preview',
-    maxOutputTokens: 2048,
-  });
-
-  const structuredModel = model.withStructuredOutput(GrowthPlanSchema);
-
   const isBurmese = language === 'my' || /[\u1000-\u109F]/.test(refinedConcept.concept);
   const targetLanguage = isBurmese ? "Burmese (မြန်မာဘာသာ) language (using Myanmar script)" : "English language";
 
@@ -55,7 +47,7 @@ Refined Startup Concept:
 - Concept Summary: ${refinedConcept.concept}
 - Catchy Summary: ${refinedConcept.improved_summary}
 - Target Segment: ${refinedConcept.target_audience_refined}
-- Key Differentiators: ${refinedConcept.key_differentiators.join(', ')}
+- Key Differentiators: ${(refinedConcept.key_differentiators || []).join(', ')}
 
 Business Info:
 - Budget: ${businessInfo.budget}
@@ -63,18 +55,15 @@ Business Info:
 - Category: ${businessInfo.business_type}
 
 Market Research:
-- Persona Details: ${JSON.stringify(marketResearch.target_personas)}
-- Market Saturation: ${marketResearch.saturation_level}%
+- Persona Details: ${JSON.stringify(marketResearch?.target_personas || [])}
+- Market Saturation: ${marketResearch?.saturation_level ?? 30}%
   `.trim();
 
-  const response = await structuredModel.invoke([
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: `Create marketing strategy and roadmap. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, channels, acquisitionPlan, roadmap90Day, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}` }
-  ]);
-
-  if (!response) {
-    throw new Error('Marketing Agent did not return a structured response');
-  }
-
-  return response;
+  return await callStructuredGemini({
+    apiKey,
+    systemPrompt: SYSTEM_PROMPT,
+    userPrompt: `Create marketing strategy and roadmap. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, channels, acquisitionPlan, roadmap90Day, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}`,
+    responseSchema: GrowthPlanSchema,
+    maxOutputTokens: 2048,
+  });
 }

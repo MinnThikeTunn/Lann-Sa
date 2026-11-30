@@ -1,4 +1,4 @@
-import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { callStructuredGemini } from './geminiStructured';
 
 const LeanCanvasOutputSchema = {
   type: "object",
@@ -24,56 +24,45 @@ CRITICAL GUARDRAILS:
 - Blueprint Alignment: You MUST strictly respect all constraints, exclusions, and requirements specified in the Refined Startup Concept. For example, if the concept contains "Please Don't Use AI" or "No AI", ensure that the final consolidated Lean Canvas and its boxes (Problem, Solution, Cost Structure, UVP, Channels, Revenue Streams) contain absolutely no references to AI, machine learning, deep learning, LLMs, or neural networks. Propose non-AI automated, manual, database, or template structures as solution and cost components instead.`;
 
 export async function runBusinessAgent(refinedConcept, marketResearch, financeModel, brandPackage, digitalPresence, growthPlan, apiKey, language) {
-  const model = new ChatGoogleGenerativeAI({
-    apiKey: apiKey,
-    model: 'gemini-3-flash-preview',
-    maxOutputTokens: 2048,
-  });
-
-  const structuredModel = model.withStructuredOutput(LeanCanvasOutputSchema);
-
   const isBurmese = language === 'my' || /[\u1000-\u109F]/.test(refinedConcept.concept);
   const targetLanguage = isBurmese ? "Burmese (မြန်မာဘာသာ) language (using Myanmar script)" : "English language";
 
   const promptContent = `
 Startup Concept:
 - Concept Summary: ${refinedConcept.concept}
-- Key Differentiators: ${refinedConcept.key_differentiators.join(', ')}
+- Key Differentiators: ${(refinedConcept.key_differentiators || []).join(', ')}
 
 Market Research:
-- TAM: ${marketResearch.tam}
-- Persona segments: ${JSON.stringify(marketResearch.target_personas)}
-- Opportunities: ${marketResearch.opportunities.join(', ')}
+- TAM: ${marketResearch?.tam || ''}
+- Persona segments: ${JSON.stringify(marketResearch?.target_personas || [])}
+- Opportunities: ${(marketResearch?.opportunities || []).join(', ')}
 
 Financial Model:
-- Cost breakdown: ${JSON.stringify(financeModel.costBreakdown)}
-- Revenue forecast: ${financeModel.revenueForecast}
-- Pricing strategy: ${financeModel.pricingStrategy}
-- Breakeven Month: Month ${financeModel.breakevenMonth}
+- Cost breakdown: ${JSON.stringify(financeModel?.costBreakdown || [])}
+- Revenue forecast: ${financeModel?.revenueForecast || ''}
+- Pricing strategy: ${financeModel?.pricingStrategy || ''}
+- Breakeven Month: Month ${financeModel?.breakevenMonth || 6}
 
 Branding:
-- Suggested Names: ${brandPackage.names.join(', ')}
-- Tagline: ${brandPackage.tagline}
-- Brand Voice: ${brandPackage.voice}
+- Suggested Names: ${(brandPackage?.names || []).join(', ')}
+- Tagline: ${brandPackage?.tagline || ''}
+- Brand Voice: ${brandPackage?.voice || ''}
 
 Digital Presence:
-- Core features: ${digitalPresence.features.join(', ')}
-- Stack: ${digitalPresence.stack.join(', ')}
+- Core features: ${(digitalPresence?.features || []).join(', ')}
+- Stack: ${(digitalPresence?.stack || []).join(', ')}
 
 Growth Plan:
-- Acquisition channels: ${growthPlan.channels.join(', ')}
-- Acquisition strategy: ${growthPlan.acquisitionPlan}
-- 90-day roadmap milestones: ${growthPlan.roadmap90Day.join(', ')}
+- Acquisition channels: ${(growthPlan?.channels || []).join(', ')}
+- Acquisition strategy: ${growthPlan?.acquisitionPlan || ''}
+- 90-day roadmap milestones: ${(growthPlan?.roadmap90Day || []).join(', ')}
   `.trim();
 
-  const response = await structuredModel.invoke([
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: `Consolidate these insights and compile a beautifully formatted Lean Canvas markdown table and description. IMPORTANT: You MUST write/generate all output fields (thinking, lean_canvas_markdown) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}` }
-  ]);
-
-  if (!response) {
-    throw new Error('Business Agent did not return a structured response');
-  }
-
-  return response;
+  return await callStructuredGemini({
+    apiKey,
+    systemPrompt: SYSTEM_PROMPT,
+    userPrompt: `Consolidate these insights and compile a beautifully formatted Lean Canvas markdown table and description. IMPORTANT: You MUST write/generate all output fields (thinking, lean_canvas_markdown) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}`,
+    responseSchema: LeanCanvasOutputSchema,
+    maxOutputTokens: 2048,
+  });
 }

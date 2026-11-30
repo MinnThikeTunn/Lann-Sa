@@ -1,4 +1,4 @@
-import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { callStructuredGemini } from './geminiStructured';
 
 const MarketIntelligenceSchema = {
   type: "object",
@@ -67,14 +67,6 @@ CRITICAL GUARDRAILS:
 - Blueprint Alignment: You MUST strictly respect all constraints, exclusions, and requirements specified in the Refined Startup Concept. For example, if the concept contains "Please Don't Use AI" or "No AI", you must NOT analyze AI competitor capabilities or AI-based trends; focus on traditional grant consulting competitors, template databases, compliance guides, and non-AI opportunities.`;
 
 export async function runMarketResearchAgent(refinedConcept, businessInfo, apiKey, language) {
-  const model = new ChatGoogleGenerativeAI({
-    apiKey: apiKey,
-    model: 'gemini-3-flash-preview',
-    maxOutputTokens: 2048,
-  });
-
-  const structuredModel = model.withStructuredOutput(MarketIntelligenceSchema);
-
   const isBurmese = language === 'my' || /[\u1000-\u109F]/.test(refinedConcept.concept);
   const targetLanguage = isBurmese ? "Burmese (မြန်မာဘာသာ) language (using Myanmar script)" : "English language";
 
@@ -83,7 +75,7 @@ Refined Startup Concept:
 - Concept Summary: ${refinedConcept.concept}
 - Catchy Summary: ${refinedConcept.improved_summary}
 - Target Segment: ${refinedConcept.target_audience_refined}
-- Key Differentiators: ${refinedConcept.key_differentiators.join(', ')}
+- Key Differentiators: ${(refinedConcept.key_differentiators || []).join(', ')}
 
 Business Info questionnaire:
 - Location: ${businessInfo.location}
@@ -92,14 +84,11 @@ Business Info questionnaire:
 - Core Painpoint: ${businessInfo.core_painpoint}
   `.trim();
 
-  const response = await structuredModel.invoke([
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: `Perform market research for this startup concept. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, target_personas, opportunities, competitor weaknesses, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}` }
-  ]);
-
-  if (!response) {
-    throw new Error('Market Research Agent did not return a structured response');
-  }
-
-  return response;
+  return await callStructuredGemini({
+    apiKey,
+    systemPrompt: SYSTEM_PROMPT,
+    userPrompt: `Perform market research for this startup concept. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, target_personas, opportunities, competitor weaknesses, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}`,
+    responseSchema: MarketIntelligenceSchema,
+    maxOutputTokens: 2048,
+  });
 }

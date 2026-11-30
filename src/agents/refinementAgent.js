@@ -1,4 +1,4 @@
-import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { callStructuredGemini } from './geminiStructured';
 
 const RefinedConceptSchema = {
   type: "object",
@@ -37,14 +37,6 @@ CRITICAL GUARDRAILS:
 - Language Alignment: Generate all textual properties in the output schema (such as thinking, concept, improved_summary, key_differentiators, target_audience_refined) in the same language as the user's input raw idea/concept (e.g. if the raw startup idea is in Burmese, write all properties in Burmese; if in English, write in English).`;
 
 export async function runRefinementAgent(rawIdea, businessInfo, apiKey, language) {
-  const model = new ChatGoogleGenerativeAI({
-    apiKey: apiKey,
-    model: 'gemini-3-flash-preview',
-    maxOutputTokens: 2048,
-  });
-
-  const structuredModel = model.withStructuredOutput(RefinedConceptSchema);
-
   const isBurmese = language === 'my' || /[\u1000-\u109F]/.test(rawIdea);
   const targetLanguage = isBurmese ? "Burmese (မြန်မာဘာသာ) language (using Myanmar script)" : "English language";
 
@@ -64,14 +56,13 @@ Business Context:
 - Core Painpoint: ${businessInfo.core_painpoint}
   `.trim();
 
-  const response = await structuredModel.invoke([
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: `Refine this startup concept. IMPORTANT: You MUST write/generate all output fields (thinking, concept, improved_summary, key_differentiators, target_audience_refined) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}` }
-  ]);
-
-  if (!response) {
-    throw new Error('Refinement Agent did not return a structured response');
-  }
+  const response = await callStructuredGemini({
+    apiKey,
+    systemPrompt: SYSTEM_PROMPT,
+    userPrompt: `Refine this startup concept. IMPORTANT: You MUST write/generate all output fields (thinking, concept, improved_summary, key_differentiators, target_audience_refined) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}`,
+    responseSchema: RefinedConceptSchema,
+    maxOutputTokens: 2048,
+  });
 
   return response;
 }

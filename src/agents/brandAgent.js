@@ -1,4 +1,4 @@
-import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { callStructuredGemini } from './geminiStructured';
 
 const BrandPackageSchema = {
   type: "object",
@@ -52,14 +52,6 @@ CRITICAL GUARDRAILS:
 - Blueprint Alignment: You MUST strictly respect all constraints, exclusions, and requirements specified in the Refined Startup Concept. For example, if the concept contains "Please Don't Use AI" or "No AI", you must NOT suggest brand names that contain "AI" or "Bot" (e.g. do NOT suggest "GrantFlow AI" or "ProposalAI"; suggest names like "GrantFlow", "ProposalLift", "FundForge", "BidDraft", "NarrateGrant" instead).`;
 
 export async function runBrandAgent(refinedConcept, businessInfo, apiKey, language) {
-  const model = new ChatGoogleGenerativeAI({
-    apiKey: apiKey,
-    model: 'gemini-3-flash-preview',
-    maxOutputTokens: 2048,
-  });
-
-  const structuredModel = model.withStructuredOutput(BrandPackageSchema);
-
   const isBurmese = language === 'my' || /[\u1000-\u109F]/.test(refinedConcept.concept);
   const targetLanguage = isBurmese ? "Burmese (မြန်မာဘာသာ) language (using Myanmar script)" : "English language";
 
@@ -72,14 +64,11 @@ Refined Startup Concept:
 - Business Type: ${businessInfo.business_type}
   `.trim();
 
-  const response = await structuredModel.invoke([
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: `Generate branding assets for this concept. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, tagline, voice, logoConcept, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}` }
-  ]);
-
-  if (!response) {
-    throw new Error('Brand Agent did not return a structured response');
-  }
-
-  return response;
+  return await callStructuredGemini({
+    apiKey,
+    systemPrompt: SYSTEM_PROMPT,
+    userPrompt: `Generate branding assets for this concept. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, tagline, voice, logoConcept, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}`,
+    responseSchema: BrandPackageSchema,
+    maxOutputTokens: 2048,
+  });
 }

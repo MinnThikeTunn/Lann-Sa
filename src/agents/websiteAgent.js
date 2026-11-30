@@ -1,4 +1,4 @@
-import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { callStructuredGemini } from './geminiStructured';
 
 const DigitalPresenceSchema = {
   type: "object",
@@ -48,14 +48,6 @@ CRITICAL GUARDRAILS:
 - Blueprint Alignment: You MUST strictly respect all constraints, exclusions, and requirements specified in the Refined Startup Concept. For example, if the concept contains "Please Don't Use AI" or "No AI", you must NOT recommend AI APIs or LLM tech stacks (like Gemini API, OpenAI, or LangChain) in the stack list or landingPageOutline; propose standard application servers, databases, templating systems, or search engines instead. If it is a mobile app, align wireframes and stacks to mobile (e.g. React Native, Flutter, Swift).`;
 
 export async function runWebsiteAgent(refinedConcept, businessInfo, brandPackage, apiKey, language) {
-  const model = new ChatGoogleGenerativeAI({
-    apiKey: apiKey,
-    model: 'gemini-3-flash-preview',
-    maxOutputTokens: 2048,
-  });
-
-  const structuredModel = model.withStructuredOutput(DigitalPresenceSchema);
-
   const isBurmese = language === 'my' || /[\u1000-\u109F]/.test(refinedConcept.concept);
   const targetLanguage = isBurmese ? "Burmese (မြန်မာဘာသာ) language (using Myanmar script)" : "English language";
 
@@ -64,7 +56,7 @@ Refined Startup Concept:
 - Concept Summary: ${refinedConcept.concept}
 - Catchy Summary: ${refinedConcept.improved_summary}
 - Target Segment: ${refinedConcept.target_audience_refined}
-- Key Differentiators: ${refinedConcept.key_differentiators.join(', ')}
+- Key Differentiators: ${(refinedConcept.key_differentiators || []).join(', ')}
 
 Business Info:
 - Budget: ${businessInfo.budget}
@@ -72,19 +64,16 @@ Business Info:
 - Category: ${businessInfo.business_type}
 
 Brand Assets:
-- Suggest Names: ${brandPackage.names.join(', ')}
-- Brand Voice: ${brandPackage.voice}
-- Recommended colors (primary, secondary): ${brandPackage.palette.primary}, ${brandPackage.palette.secondary}
+- Suggest Names: ${(brandPackage?.names || []).join(', ')}
+- Brand Voice: ${brandPackage?.voice || 'Modern & trustworthy'}
+- Recommended colors (primary, secondary): ${brandPackage?.palette?.primary || '#1e1b4b'}, ${brandPackage?.palette?.secondary || '#38bdf8'}
   `.trim();
 
-  const response = await structuredModel.invoke([
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: `Design website wireframe and recommend stack. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, landingPageOutline, features, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}` }
-  ]);
-
-  if (!response) {
-    throw new Error('Website Agent did not return a structured response');
-  }
-
-  return response;
+  return await callStructuredGemini({
+    apiKey,
+    systemPrompt: SYSTEM_PROMPT,
+    userPrompt: `Design website wireframe and recommend stack. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, landingPageOutline, features, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}`,
+    responseSchema: DigitalPresenceSchema,
+    maxOutputTokens: 2048,
+  });
 }

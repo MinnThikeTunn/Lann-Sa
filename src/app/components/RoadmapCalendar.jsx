@@ -400,24 +400,17 @@ export default function RoadmapCalendar({ growthPlan, businessInfo, refinedConce
         );
     }
 
-    // 2. Error State UI
-    if (breakdownError) {
-        return (
-            <div className="card" style={{ padding: '32px', borderRadius: '32px', backgroundColor: 'var(--color-surface-medium)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '16px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                <AlertCircle size={36} style={{ color: '#F59E0B' }} />
-                <p style={{ fontSize: '14px', color: '#F8FAFC', textAlign: 'center', margin: 0, fontWeight: 600 }}>
-                    {breakdownError}
-                </p>
-                <button type="button" className="button-secondary" style={{ padding: '8px 16px', borderRadius: '8px', fontSize: '13px' }} onClick={() => window.location.reload()}>
-                    {language === 'en' ? "Retry" : "ပြန်လည်လုပ်ဆောင်ရန်"}
-                </button>
-            </div>
-        );
-    }
-
-    // 3. Main Calendar UI
+    // 2. Main Calendar UI (renders smart 90-day schedule even if AI breakdown hits a fallback)
     return (
         <div style={{ width: '100%', position: 'relative' }}>
+            {breakdownError && (
+                <div style={{ marginBottom: '12px', padding: '10px 16px', borderRadius: '12px', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', color: '#FBBF24', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                    <span>{breakdownError}</span>
+                    <button type="button" onClick={() => { setBreakdownError(null); window.location.reload(); }} style={{ background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.4)', color: '#FBBF24', borderRadius: '8px', padding: '4px 12px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+                        {language === 'en' ? 'Retry AI' : 'ပြန်လည်ကြိုးစားမည်'}
+                    </button>
+                </div>
+            )}
             {/* Calendar monthly grid card */}
             <div className="card calendar-card" style={{ padding: '28px', borderRadius: '32px', backgroundColor: 'var(--color-surface-medium)', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '24px' }}>

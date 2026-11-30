@@ -128,8 +128,8 @@ export default function OnboardingPage() {
                 role: 'model',
                 content:
                     language === 'en'
-                        ? `Great choice! Let's shape your ${location} business in ${cat}. Question 1 of 6: What core product or service are you building?`
-                        : `ကောင်းမွန်တဲ့ ရွေးချယ်မှုပါ။ ${cat} လုပ်ငန်းအတွက် မေးခွန်း ၁/၆ - သင်တည်ဆောက်မည့် အဓိက ထုတ်ကုန် သို့မဟုတ် ဝန်ဆောင်မှုမှာ အဘယ်နည်း?`,
+                        ? `Great choice! Let's shape your ${location} business in ${cat}. Question 1 of 8: What core product or service are you building?`
+                        : `ကောင်းမွန်တဲ့ ရွေးချယ်မှုပါ။ ${cat} လုပ်ငန်းအတွက် မေးခွန်း ၁/၈ - သင်တည်ဆောက်မည့် အဓိက ထုတ်ကုန် သို့မဟုတ် ဝန်ဆောင်မှုမှာ အဘယ်နည်း?`,
                 options: getInitialOptionsForCategory(location, cat),
                 current_step: 1,
             },
@@ -362,12 +362,12 @@ export default function OnboardingPage() {
                                 {/* Progress Bar */}
                                 <div style={{ width: '100%' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                        <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', fontWeight: 600 }}>Blueprint Progress ({onboardingProgress || 0}/6)</span>
-                                        <span style={{ fontSize: '12px', color: 'var(--color-accent)', fontWeight: 700 }}>{Math.round(((onboardingProgress || 0) / 6) * 100)}%</span>
+                                        <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', fontWeight: 600 }}>Blueprint Progress ({onboardingProgress || 0}/8)</span>
+                                        <span style={{ fontSize: '12px', color: 'var(--color-accent)', fontWeight: 700 }}>{Math.round(((onboardingProgress || 0) / 8) * 100)}%</span>
                                     </div>
                                     <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '99px', overflow: 'hidden' }}>
                                         <div style={{
-                                            width: `${Math.min(100, ((onboardingProgress || 0) / 6) * 100)}%`,
+                                            width: `${Math.min(100, ((onboardingProgress || 0) / 8) * 100)}%`,
                                             height: '100%',
                                             background: 'linear-gradient(90deg, #A78BFA, var(--color-accent))',
                                             transition: 'width 0.5s ease-out',

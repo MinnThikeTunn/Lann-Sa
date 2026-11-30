@@ -1,4 +1,4 @@
-import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { callStructuredGemini } from './geminiStructured';
 
 const FinancialModelSchema = {
   type: "object",
@@ -51,14 +51,6 @@ CRITICAL GUARDRAILS:
 - Blueprint Alignment: You MUST strictly respect all constraints, exclusions, and requirements specified in the Refined Startup Concept. For example, if the concept contains "Please Don't Use AI" or "No AI", you must NOT suggest AI API fees or LLM token costs in the costBreakdown or markdown deliverable; propose standard database, templating, manual processing, developer, or hosting costs instead.`;
 
 export async function runFinanceAgent(refinedConcept, businessInfo, marketResearch, apiKey, language) {
-  const model = new ChatGoogleGenerativeAI({
-    apiKey: apiKey,
-    model: 'gemini-3-flash-preview',
-    maxOutputTokens: 2048,
-  });
-
-  const structuredModel = model.withStructuredOutput(FinancialModelSchema);
-
   const isBurmese = language === 'my' || /[\u1000-\u109F]/.test(refinedConcept.concept);
   const targetLanguage = isBurmese ? "Burmese (မြန်မာဘာသာ) language (using Myanmar script)" : "English language";
 
@@ -80,14 +72,11 @@ Market Research Insights:
 - Target TAM: ${marketResearch.tam}
   `.trim();
 
-  const response = await structuredModel.invoke([
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: `Analyze financial metrics and build the model. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, costBreakdown item names, revenueForecast, pricingStrategy, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}` }
-  ]);
-
-  if (!response) {
-    throw new Error('Finance Agent did not return a structured response');
-  }
-
-  return response;
+  return await callStructuredGemini({
+    apiKey,
+    systemPrompt: SYSTEM_PROMPT,
+    userPrompt: `Analyze financial metrics and build the model. IMPORTANT: You MUST write/generate all output fields (thinking, markdown_deliverable, costBreakdown item names, revenueForecast, pricingStrategy, etc.) in the ${targetLanguage}. Do NOT write them in English:\n\n${promptContent}`,
+    responseSchema: FinancialModelSchema,
+    maxOutputTokens: 2048,
+  });
 }
