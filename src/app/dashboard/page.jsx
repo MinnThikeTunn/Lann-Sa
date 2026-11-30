@@ -140,7 +140,7 @@ export default function DashboardPage() {
     const { user } = useAuth();
     const [pastIdeas, setPastIdeas] = useState([]);
     const [historyLoaded, setHistoryLoaded] = useState(false);
-    const [historyExpanded, setHistoryExpanded] = useState(false);
+    const [historyExpanded, setHistoryExpanded] = useState(true);
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -189,6 +189,7 @@ export default function DashboardPage() {
         setGrowthPlan,
         setBusinessPlan,
         updateCurrentIdeaId,
+        updateStartupIdea,
         resetWorkflow,
         currentIdeaId,
         updateFinanceModelDirect,
@@ -651,13 +652,17 @@ export default function DashboardPage() {
                 if (!mounted) return;
 
                 if (refinement) {
-                    setRefinedConcept(refinement.raw_output || {
+                    const loadedConcept = refinement.raw_output || {
                         thinking: refinement.thinking,
                         concept: refinement.concept,
                         improved_summary: refinement.improved_summary,
                         key_differentiators: refinement.key_differentiators || [],
                         target_audience_refined: refinement.target_audience_refined
-                    });
+                    };
+                    setRefinedConcept(loadedConcept);
+                    if (loadedConcept.concept || loadedConcept.improved_summary) {
+                        updateStartupIdea(loadedConcept.concept || loadedConcept.improved_summary);
+                    }
                 }
 
                 if (market) {

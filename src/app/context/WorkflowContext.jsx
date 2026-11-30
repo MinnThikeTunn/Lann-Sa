@@ -512,8 +512,8 @@ export function WorkflowProvider({ children }) {
   };
 
   /**
-   * Generates all 7 AI agent deliverables on the server (/api/generate-blueprint),
-   * persists them to Neon Postgres under a persistent idea_id, and hydrates client state.
+   * Generates all 7 AI agent deliverables via fast per-stage server calls (/api/run-agent),
+   * persists each to Neon Postgres under a persistent idea_id, and hydrates client state.
    */
   const generateAndSaveFullBlueprint = async (verifiedPayload = null) => {
     let ideaId = currentIdeaId || localStorage.getItem(CURRENT_IDEA_ID_KEY);
@@ -528,37 +528,62 @@ export function WorkflowProvider({ children }) {
       verifiedPayload?.consensus_strategic_narrative?.improved_summary ||
       'Startup concept';
 
-    try {
-      const res = await fetch('/api/generate-blueprint', {
+    const activeInfo = {
+      ...(businessInfo || {}),
+      company_name: verifiedPayload?.company_name || businessInfo?.company_name || businessInfo?.title,
+    };
+
+    const callStage = async (stage, extraPayload = {}) => {
+      const res = await fetch('/api/run-agent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          stage,
           ideaId,
           rawIdea: activeIdeaText,
-          businessInfo: businessInfo || {},
-          verifiedPayload,
+          businessInfo: activeInfo,
           language,
+          ...extraPayload,
         }),
       });
-
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Server blueprint generation failed');
+        throw new Error(errJson.error || `Stage ${stage} failed`);
       }
-
       const data = await res.json();
-      const resolvedId = data.ideaId || ideaId;
-      updateCurrentIdeaId(resolvedId);
+      return data.result;
+    };
 
-      if (data.refinedConcept) setRefinedConcept(data.refinedConcept);
-      if (data.marketResearch) setMarketResearch(data.marketResearch);
-      if (data.financeModel) setFinanceModel(data.financeModel);
-      if (data.brandPackage) setBrandPackage(data.brandPackage);
-      if (data.digitalPresence) setDigitalPresence(data.digitalPresence);
-      if (data.growthPlan) setGrowthPlan(data.growthPlan);
-      if (data.businessPlan) setBusinessPlan(data.businessPlan);
+    try {
+      const refined = await callStage('refinement');
+      setRefinedConcept(refined);
 
-      return resolvedId;
+      const market = await callStage('market', { refinedConcept: refined });
+      setMarketResearch(market);
+
+      const [finance, brand, digital, growth] = await Promise.all([
+        callStage('finance', { refinedConcept: refined, marketResearch: market }),
+        callStage('brand', { refinedConcept: refined }),
+        callStage('website', { refinedConcept: refined }),
+        callStage('marketing', { refinedConcept: refined, marketResearch: market }),
+      ]);
+
+      setFinanceModel(finance);
+      setBrandPackage(brand);
+      setDigitalPresence(digital);
+      setGrowthPlan(growth);
+
+      const business = await callStage('business', {
+        refinedConcept: refined,
+        marketResearch: market,
+        financeModel: finance,
+        brandPackage: brand,
+        digitalPresence: digital,
+        growthPlan: growth,
+      });
+      setBusinessPlan(business);
+
+      return ideaId;
     } catch (err) {
       console.error('generateAndSaveFullBlueprint failed:', err);
       return ideaId;

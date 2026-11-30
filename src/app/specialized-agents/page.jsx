@@ -90,7 +90,16 @@ export default function SpecializedAgentsPage() {
                     return hasPhysical && !hasDigital;
                 })();
 
-                const derivedName = effectiveConcept?.companyName || businessInfo?.company_name || businessInfo?.title || (startupIdea ? startupIdea.split(' ').slice(0, 3).join(' ').replace(/[^a-zA-Z0-9 ]/g, '') : null) || (isPhysical ? "Myanmar Craft Consumer Goods" : "EduBot Myanmar");
+                const derivedName = effectiveConcept?.companyName || businessInfo?.company_name || businessInfo?.title || (startupIdea ? startupIdea.split(' ').slice(0, 3).join(' ').replace(/[^a-zA-Z0-9 ]/g, '') : null) || "My Startup";
+
+                const parsedCapital = (() => {
+                    const raw = String(businessInfo?.budget || '');
+                    const digits = Number(raw.replace(/[^0-9.]/g, ''));
+                    if (digits > 0) {
+                        return raw.includes('$') || raw.toLowerCase().includes('usd') ? digits * 2100 : digits;
+                    }
+                    return isPhysical ? 10000000 : 8000000;
+                })();
 
                 // Initial input to graph
                 const conceptData = {
@@ -98,9 +107,9 @@ export default function SpecializedAgentsPage() {
                     targetCountry: effectiveConcept?.target_country || businessInfo?.target_country || "Myanmar",
                     location: businessInfo?.location || "Yangon, Myanmar",
                     businessType: businessInfo?.business_type || (isPhysical ? "Physical Product / Retail" : "EdTech / SaaS"),
-                    initialCapital: isPhysical ? 10000000 : 8000000,
-                    monthlyBurnRate: isPhysical ? 2500000 : 1500000,
-                    description: effectiveConcept?.improved_summary || businessInfo?.core_painpoint || startupIdea || (isPhysical ? "Locally sourced quality physical products with robust supply chain distribution." : "AI-powered digital platform solving local user pain points across Myanmar."),
+                    initialCapital: parsedCapital,
+                    monthlyBurnRate: Math.max(300000, Math.round(parsedCapital * 0.2)),
+                    description: effectiveConcept?.improved_summary || businessInfo?.core_painpoint || startupIdea || "AI-powered digital platform solving local user pain points.",
                     apiKey: getApiKey?.()
                 };
 
