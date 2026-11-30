@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, CheckCircle2, Circle, AlertCircle, Sparkles, Bot, Wrench, X, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useWorkflow } from '../context/WorkflowContext';
-import { runRoadmapBreakdownAgent } from '../../agents/roadmapBreakdownAgent';
 
 export default function RoadmapCalendar({ growthPlan, businessInfo, refinedConcept, ideaId, externalIsEditing, externalSetIsEditing }) {
     const { language } = useLanguage();
@@ -40,7 +39,7 @@ export default function RoadmapCalendar({ growthPlan, businessInfo, refinedConce
     const [loadingBreakdown, setLoadingBreakdown] = useState(false);
     const [breakdownError, setBreakdownError] = useState(null);
 
-    // Fetch and break down 90-day roadmap with Gemini API client-side
+    // Fetch and break down 90-day roadmap via server-side API route
     useEffect(() => {
         const fetchBreakdown = async () => {
             const key = ideaId ? `agentic:roadmapBreakdown:${ideaId}` : `agentic:roadmapBreakdown:default`;
@@ -57,17 +56,29 @@ export default function RoadmapCalendar({ growthPlan, businessInfo, refinedConce
                 }
             }
 
-            // Fallback to fetch from process.env variables
-            const apiKey = process.env.GOOGLE_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_API_KEY || process.env.VITE_GOOGLE_API_KEY;
-            
-            if (!apiKey || !growthPlan) {
+            if (!growthPlan) {
                 return;
             }
 
             setLoadingBreakdown(true);
             setBreakdownError(null);
             try {
-                const result = await runRoadmapBreakdownAgent(refinedConcept, businessInfo, growthPlan, apiKey, language);
+                const res = await fetch('/api/roadmap-calendar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'breakdown',
+                        refinedConcept,
+                        businessInfo,
+                        growthPlan,
+                        language,
+                    }),
+                });
+                if (!res.ok) {
+                    const errJson = await res.json().catch(() => ({}));
+                    throw new Error(errJson.error || 'Failed to generate roadmap breakdown');
+                }
+                const result = await res.json();
                 setRoadmapBreakdown(result);
                 if (typeof window !== 'undefined') {
                     localStorage.setItem(key, JSON.stringify(result));
@@ -75,8 +86,8 @@ export default function RoadmapCalendar({ growthPlan, businessInfo, refinedConce
             } catch (err) {
                 console.error("Roadmap breakdown agent failed:", err);
                 setBreakdownError(language === 'en' 
-                    ? "Failed to compile detailed tasks. Please reload to try again."
-                    : "လုပ်ငန်းစဉ်များ ဖန်တီးရာတွင် အမှားအယွင်းရှိနေပါသည်။ ကျေးဇူးပြု၍ ပြန်လည်လုပ်ဆောင်ပေးပါ။"
+                    ? "Using smart sprint schedule (AI breakdown unavailable right now)."
+                    : "လုပ်ငန်းစဉ်များ ဖန်တီးရာတွင် အမှားအယွင်းရှိနေပါသည်။"
                 );
             } finally {
                 setLoadingBreakdown(false);
@@ -135,7 +146,20 @@ export default function RoadmapCalendar({ growthPlan, businessInfo, refinedConce
                 ]);
 
         try {
-            const res = await executeCalendarUpdate(editPrompt, currentMilestones);
+            const apiRes = await fetch('/api/roadmap-calendar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'update',
+                    userPrompt: editPrompt,
+                    currentMilestones,
+                    language,
+                }),
+            });
+            const res = await apiRes.json();
+            if (!apiRes.ok) {
+                throw new Error(res?.error || 'Calendar update failed');
+            }
             if (res && res.success && res.updated_milestones) {
                 setAgentFeedback({
                     status: 'success',
@@ -148,6 +172,7 @@ export default function RoadmapCalendar({ growthPlan, businessInfo, refinedConce
                 }
                 const key = ideaId ? `agentic:roadmapBreakdown:${ideaId}` : `agentic:roadmapBreakdown:default`;
                 if (typeof window !== 'undefined') localStorage.removeItem(key);
+                setRoadmapBreakdown(null);
             } else {
                 setAgentFeedback({
                     status: 'rejected',
