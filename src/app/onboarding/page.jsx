@@ -22,7 +22,14 @@ const BOTH_CATEGORIES = [
 
 export default function OnboardingPage() {
     const router = useRouter();
-    const { executeOnboardingChat, onboardingChatHistory, onboardingProgress, setActiveStep, updateStartupIdea, updateBusinessInfo, updateRefinedConceptDirect } = useWorkflow();
+    const {
+        executeOnboardingChat,
+        onboardingChatHistory,
+        setOnboardingChatHistory,
+        onboardingProgress,
+        setOnboardingProgress,
+        setActiveStep,
+    } = useWorkflow();
     const { user, loading } = useAuth();
     const { language, t } = useLanguage();
 
@@ -33,6 +40,7 @@ export default function OnboardingPage() {
     const [chatInput, setChatInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
+    const [chatError, setChatError] = useState('');
 
     // Idea history
     const [pastIdeas, setPastIdeas] = useState([]);
@@ -85,21 +93,48 @@ export default function OnboardingPage() {
         setPhase(2);
     };
 
-    const handleCategorySelect = async (cat) => {
-        setCategory(cat);
-        setPhase(3);
-        setIsTyping(true);
-        try {
-            await executeOnboardingChat(
-                "Hello! I am ready to start discussing my business idea.",
-                location,
-                cat
-            );
-        } catch (e) {
-            console.error(e);
-        } finally {
-            setIsTyping(false);
+    const getInitialOptionsForCategory = (loc, cat) => {
+        if (loc === 'Online') {
+            return [
+                `AI-powered ${cat} platform`,
+                `Subscription SaaS / web app for ${cat}`,
+                `B2B automation tool for ${cat}`,
+                `Mobile-first marketplace in ${cat}`,
+            ];
         }
+        if (loc === 'Offline') {
+            return [
+                `Specialty local shop / flagship in ${cat}`,
+                `High-margin boutique product line in ${cat}`,
+                `Local B2B service & distribution in ${cat}`,
+                `Franchise-ready physical outlet in ${cat}`,
+            ];
+        }
+        return [
+            `Omnichannel brand combining store & app in ${cat}`,
+            `Online ordering with local fulfillment in ${cat}`,
+            `Tech-enabled local service in ${cat}`,
+            `Direct-to-consumer product + retail in ${cat}`,
+        ];
+    };
+
+    const handleCategorySelect = (cat) => {
+        setCategory(cat);
+        setChatError('');
+        setOnboardingProgress(0);
+        setOnboardingChatHistory([
+            { role: 'user', content: 'Hello! I am ready to start discussing my business idea.' },
+            {
+                role: 'model',
+                content:
+                    language === 'en'
+                        ? `Great choice! Let's shape your ${location} business in ${cat}. Question 1 of 6: What core product or service are you building?`
+                        : `ကောင်းမွန်တဲ့ ရွေးချယ်မှုပါ။ ${cat} လုပ်ငန်းအတွက် မေးခွန်း ၁/၆ - သင်တည်ဆောက်မည့် အဓိက ထုတ်ကုန် သို့မဟုတ် ဝန်ဆောင်မှုမှာ အဘယ်နည်း?`,
+                options: getInitialOptionsForCategory(location, cat),
+                current_step: 1,
+            },
+        ]);
+        setPhase(3);
     };
 
     const handleSendMessage = async (e, textOverride) => {
@@ -109,6 +144,7 @@ export default function OnboardingPage() {
 
         const message = textToSend.trim();
         setChatInput('');
+        setChatError('');
         setIsTyping(true);
 
         try {
@@ -118,10 +154,11 @@ export default function OnboardingPage() {
                 setActiveStep('specialized-agents');
                 setTimeout(() => {
                     router.push('/specialized-agents');
-                }, 2000);
+                }, 1500);
             }
-        } catch (e) {
-            console.error(e);
+        } catch (err) {
+            console.error(err);
+            setChatError(err?.message || 'Unable to reach AI agent. Please try again.');
         } finally {
             setIsTyping(false);
         }
@@ -145,7 +182,13 @@ export default function OnboardingPage() {
         });
     };
 
-    if (loading) return null;
+    if (loading) {
+        return (
+            <div style={{ minHeight: 'calc(100vh - 56px)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-secondary)', fontSize: '14px' }}>
+                Loading workspace...
+            </div>
+        );
+    }
 
     return (
         <div
@@ -438,6 +481,11 @@ export default function OnboardingPage() {
 
                             {/* Input Area */}
                             <div style={{ padding: '20px', borderTop: '1px solid var(--color-border-light)', background: 'rgba(0,0,0,0.2)' }}>
+                                {chatError && (
+                                    <p className="auth-error-dark" style={{ marginBottom: '12px' }}>
+                                        {chatError}
+                                    </p>
+                                )}
                                 <form onSubmit={handleSendMessage} style={{ display: 'flex', gap: '12px' }}>
                                     <input
                                         type="text"

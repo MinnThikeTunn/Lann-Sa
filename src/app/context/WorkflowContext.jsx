@@ -916,14 +916,34 @@ export function WorkflowProvider({ children }) {
   };
 
   const executeOnboardingChat = async (userMessage, location, category) => {
-    const key = getApiKey();
+    const historySnapshot = [...onboardingChatHistory];
+    const optimisticHistory = [
+      ...historySnapshot,
+      { role: 'user', content: userMessage }
+    ];
+    setOnboardingChatHistory(optimisticHistory);
+
     try {
-      const response = await runOnboardingAgent(userMessage, onboardingChatHistory, location, category, key, language);
-      
-      const newHistory = [
-        ...onboardingChatHistory,
-        { role: 'user', content: userMessage }
-      ];
+      const apiRes = await fetch('/api/onboarding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userMessage,
+          chatHistory: historySnapshot,
+          location,
+          category,
+          language,
+        }),
+      });
+
+      if (!apiRes.ok) {
+        const errJson = await apiRes.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to get response from onboarding agent.');
+      }
+
+      const response = await apiRes.json();
+
+      const newHistory = [...optimisticHistory];
       if (response.reply_message) {
         newHistory.push({
           role: 'model',
@@ -932,7 +952,7 @@ export function WorkflowProvider({ children }) {
           current_step: response.current_step
         });
       }
-      
+
       setOnboardingChatHistory(newHistory);
 
       // Advance progress: either from current_step - 1, or requirements_met_count
