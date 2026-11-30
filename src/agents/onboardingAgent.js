@@ -128,18 +128,26 @@ RULES:
     }
   };
 
-  try {
-    return await callModel('gemini-3-flash-preview', 10000);
-  } catch (primaryErr) {
-    console.warn('Primary onboarding model timed out or failed, falling back to gemini-3.1-flash-lite:', primaryErr?.message || primaryErr);
+  const models = [
+    'gemini-3-flash-preview',
+    'gemini-3.1-flash-lite',
+    'gemini-2.5-flash',
+    'gemini-3.5-flash',
+    'gemini-flash-latest',
+  ];
+
+  let lastErr = null;
+  for (const modelName of models) {
     try {
-      return await callModel('gemini-3.1-flash-lite', 12000);
-    } catch (fallbackErr) {
-      console.error('Fallback onboarding model failed:', fallbackErr);
-      if (fallbackErr?.name === 'AbortError') {
-        throw new Error('The AI took too long to respond. Please click your answer or send again.');
-      }
-      throw fallbackErr;
+      return await callModel(modelName, 8000);
+    } catch (err) {
+      lastErr = err;
+      console.warn(`Onboarding model ${modelName} failed (${err?.message || err}), trying next...`);
     }
   }
+
+  if (lastErr?.name === 'AbortError') {
+    throw new Error('The AI took too long to respond. Please click your answer or send again.');
+  }
+  throw lastErr || new Error('All Gemini models are currently busy. Please try again in a moment.');
 }

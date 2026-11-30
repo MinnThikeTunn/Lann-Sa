@@ -64,13 +64,23 @@ export async function callStructuredGemini({
     }
   };
 
-  try {
-    return await invokeModel('gemini-3-flash-preview', 8500);
-  } catch (primaryErr) {
-    console.warn(
-      'Primary Gemini structured call failed, falling back to gemini-3.1-flash-lite:',
-      primaryErr?.message || primaryErr
-    );
-    return await invokeModel('gemini-3.1-flash-lite', 9500);
+  const models = [
+    'gemini-3-flash-preview',
+    'gemini-3.1-flash-lite',
+    'gemini-2.5-flash',
+    'gemini-3.5-flash',
+    'gemini-flash-latest',
+  ];
+
+  let lastErr = null;
+  for (const modelName of models) {
+    try {
+      return await invokeModel(modelName, 8000);
+    } catch (err) {
+      lastErr = err;
+      console.warn(`Gemini model ${modelName} failed (${err?.message || err}), trying next model...`);
+    }
   }
+
+  throw lastErr || new Error('All Gemini models are currently busy. Please try again in a moment.');
 }
