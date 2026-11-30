@@ -980,9 +980,9 @@ export function WorkflowProvider({ children }) {
 
       setOnboardingChatHistory(newHistory);
 
-      // Advance progress: either from current_step - 1, or requirements_met_count (out of 8)
+      // Advance progress: either from current_step - 1, or requirements_met_count (out of 6)
       const calculatedProgress = response.is_complete
-        ? 8
+        ? 6
         : (response.current_step ? Math.max(0, response.current_step - 1) : (response.requirements_met_count || 0));
       setOnboardingProgress(calculatedProgress);
 

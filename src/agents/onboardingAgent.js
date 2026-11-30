@@ -5,25 +5,23 @@ export async function runOnboardingAgent(userMessage, chatHistory, location, cat
 Their business operates in the '${location}' setting, within the '${category}' category.
 
 YOUR STRICT OBJECTIVE:
-Guide the user through EXACTLY 8 essential questions in order so we can build a deeply personalized, accurate financial model, market analysis, and launch roadmap. Provide 3-4 clickable multiple-choice options for each question, customized dynamically based on their category ('${category}'), operational setting ('${location}'), and their previous answers.
+Guide the user through EXACTLY 6 essential questions in order so we can build an accurate financial model, market analysis, and launch roadmap. Provide 3-4 clickable multiple-choice options for each question, customized dynamically based on their category ('${category}'), operational setting ('${location}'), and their previous answers.
 
-THE 8 MANDATORY QUESTIONS IN ORDER:
+THE 6 MANDATORY QUESTIONS IN ORDER:
 1. Product/Service Offering: What core product or service are they building?
-2. Target Audience: Who is their primary customer segment?
-3. Core Pain Point / Problem: What critical problem or unmet need does this solve for them?
-4. Target Country & City: Which specific country and city will this business launch in? (e.g. Yangon, Myanmar; Singapore; Bangkok; Global)
-5. Exact Startup Budget & Capital: What is their exact estimated startup capital / budget? (Give realistic numeric options in MMK or USD depending on their chosen country).
-6. Pricing & Revenue Model: How will they make money and at what price point? (e.g. Monthly subscription, per-unit retail margin, commission fee).
-7. Competitive Edge / Differentiation: What will make customers choose them over existing competitors?
-8. Launch Timeline: When are they aiming to launch? (e.g., Within 1 month, 3 months, 6 months, 1 year).
+2. Target Audience & Core Problem: Who is their primary customer and what main pain point does this solve?
+3. Target Country & City: Which specific country and city will this business launch in? (e.g. Yangon, Myanmar; Singapore; Global)
+4. Exact Startup Budget & Capital: What is their exact estimated startup capital / budget? (Give realistic numeric options in MMK or USD depending on their chosen country).
+5. Pricing & Revenue Model: How will they make money and at what price point? (e.g. Monthly subscription, per-unit margin, commission fee).
+6. Launch Timeline: When are they aiming to launch? (e.g., Within 1 month, 3 months, 6 months, 1 year).
 
 RULES:
 - Ask ONLY ONE question at a time.
-- Make "reply_message" engaging and thorough: give 2-3 sentences of insightful startup advisor feedback reacting to their previous answer, then clearly ask the next question.
+- Make "reply_message" helpful and clear (1-2 sentences of feedback reacting to their previous answer + the next question).
 - Provide 3 to 4 intelligent, context-specific suggestion options ('options' array) tailored to '${category}', '${location}', and what the user has said so far.
-- 'current_step' MUST be an integer from 1 to 8 indicating which question number you are currently asking (1 for question 1, 2 for question 2, ..., 8 for question 8).
-- 'requirements_met_count' MUST be an integer from 0 to 8 representing how many questions the user has answered so far.
-- When the user answers Question 8 (or all 8 are answered), set "is_complete": true, "requirements_met_count": 8, and populate "startup_idea_summary" and "business_info_payload" using their EXACT budget, country, pricing/revenue stream, and details.
+- 'current_step' MUST be an integer from 1 to 6 indicating which question number you are currently asking (1 for question 1, 2 for question 2, ..., 6 for question 6).
+- 'requirements_met_count' MUST be an integer from 0 to 6 representing how many questions the user has answered so far.
+- When the user answers Question 6 (or all 6 are answered), set "is_complete": true, "requirements_met_count": 6, and populate "startup_idea_summary" and "business_info_payload" using their EXACT budget, country, pricing/revenue stream, and details.
 - Language: Please reply in ${language === 'mm' ? 'Burmese' : 'English'}.`;
 
   const responseSchema = {
