@@ -8,7 +8,7 @@ import { useLanguage } from '../context/LanguageContext';
 import RoadmapCalendar from '../components/RoadmapCalendar';
 import { jsPDF } from 'jspdf';
 import { motion, AnimatePresence } from 'framer-motion';
-import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ReferenceLine } from 'recharts';
 import {
     ArrowLeft,
     ArrowRight,
@@ -149,7 +149,15 @@ export default function DashboardPage() {
                     const res = await fetch('/api/agent-output?history=true');
                     if (res.ok) {
                         const json = await res.json();
-                        if (json.data) setPastIdeas(json.data);
+                        if (json.data) {
+                            const seen = new Set();
+                            const unique = json.data.filter(row => {
+                                if (seen.has(row.idea_id)) return false;
+                                seen.add(row.idea_id);
+                                return true;
+                            });
+                            setPastIdeas(unique);
+                        }
                     }
                 } catch (error) {
                     console.error('History fetch error:', error);
@@ -1162,11 +1170,120 @@ export default function DashboardPage() {
                 </div>
             </div>
 
+            {/* Executive KPI Summary Strip */}
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gap: '16px',
+                marginBottom: '28px'
+            }}>
+                <div style={{
+                    padding: '18px 20px',
+                    borderRadius: '18px',
+                    background: 'rgba(18, 24, 38, 0.65)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    backdropFilter: 'blur(12px)'
+                }}>
+                    <p style={{ margin: '0 0 6px 0', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#94A3B8' }}>
+                        {language === 'en' ? 'Target Market (TAM)' : 'စုစုပေါင်း ဈေးကွက်'}
+                    </p>
+                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#F8FAFC', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {fallbackMarket.tam || 'Pending AI'}
+                    </p>
+                </div>
+                <div style={{
+                    padding: '18px 20px',
+                    borderRadius: '18px',
+                    background: 'rgba(18, 24, 38, 0.65)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    backdropFilter: 'blur(12px)'
+                }}>
+                    <p style={{ margin: '0 0 6px 0', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#94A3B8' }}>
+                        {language === 'en' ? 'Market Saturation' : 'ဈေးကွက် ပြည့်နှက်မှု'}
+                    </p>
+                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#00F2FE' }}>
+                        {fallbackMarket.saturation_level}% <span style={{ fontSize: '12px', fontWeight: 600, color: '#94A3B8' }}>{fallbackMarket.saturation_level < 35 ? '· Low Risk' : fallbackMarket.saturation_level < 65 ? '· Moderate' : '· Competitive'}</span>
+                    </p>
+                </div>
+                <div style={{
+                    padding: '18px 20px',
+                    borderRadius: '18px',
+                    background: 'rgba(18, 24, 38, 0.65)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    backdropFilter: 'blur(12px)'
+                }}>
+                    <p style={{ margin: '0 0 6px 0', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#94A3B8' }}>
+                        {language === 'en' ? 'Projected Breakeven' : 'အရင်းကြေမည့်ကာလ'}
+                    </p>
+                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#34D399' }}>
+                        Month {fallbackFinance.breakevenMonth}
+                    </p>
+                </div>
+                <div style={{
+                    padding: '18px 20px',
+                    borderRadius: '18px',
+                    background: 'rgba(18, 24, 38, 0.65)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    backdropFilter: 'blur(12px)'
+                }}>
+                    <p style={{ margin: '0 0 6px 0', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#94A3B8' }}>
+                        {language === 'en' ? 'Target Region & CAC' : 'ဒေသနှင့် CAC'}
+                    </p>
+                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#A78BFA' }}>
+                        {activeCountry} · ${activeCAC}
+                    </p>
+                </div>
+            </div>
+
             {/* Main Tabs Layout */}
             <div className="perplexity-dashboard-grid-layout">
 
                 {/* Left Sidebar Navigation */}
                 <aside className="perplexity-dashboard-sidebar">
+                    {/* Vertical Section Navigation */}
+                    <nav style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px',
+                        padding: '10px',
+                        borderRadius: '20px',
+                        border: '1px solid var(--color-border-light)',
+                        background: 'var(--color-surface-card)',
+                        marginBottom: '16px'
+                    }}>
+                        {tabsList.map(({ id, label, icon: Icon }) => {
+                            const isActive = activeTab === id;
+                            return (
+                                <button
+                                    key={id}
+                                    onClick={() => {
+                                        setActiveTab(id);
+                                        setPreviewDoc(false);
+                                    }}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        padding: '12px 16px',
+                                        borderRadius: '12px',
+                                        border: isActive ? '1px solid rgba(0, 242, 254, 0.3)' : '1px solid transparent',
+                                        background: isActive ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(0, 242, 254, 0.12))' : 'transparent',
+                                        color: isActive ? '#FFFFFF' : 'var(--color-text-secondary)',
+                                        fontWeight: isActive ? 700 : 500,
+                                        fontSize: '14px',
+                                        textAlign: 'left',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.2s ease',
+                                        outline: 'none'
+                                    }}
+                                >
+                                    <Icon size={17} color={isActive ? '#00F2FE' : 'currentColor'} />
+                                    <span>{label}</span>
+                                </button>
+                            );
+                        })}
+                    </nav>
+
                     {/* Past Ideas History Panel */}
                     <div style={{ borderRadius: '16px', border: '1px solid var(--color-border-light)', background: 'var(--color-surface-card)', overflow: 'hidden' }}>
                         <button
@@ -1233,39 +1350,6 @@ export default function DashboardPage() {
 
                 {/* Right Tab Panel Content */}
                 <main className="perplexity-dashboard-main-card">
-                    {/* Top Tab Pagination */}
-                    <div style={{ display: 'flex', overflowX: 'auto', gap: '8px', paddingBottom: '16px', marginBottom: '24px', borderBottom: '1px solid var(--color-border-light)' }} className="hide-scrollbar">
-                        {tabsList.map(({ id, label, icon: Icon }) => (
-                            <button
-                                key={id}
-                                onClick={() => {
-                                    setActiveTab(id);
-                                    setPreviewDoc(false);
-                                }}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '8px',
-                                    padding: '10px 16px',
-                                    borderRadius: '999px',
-                                    whiteSpace: 'nowrap',
-                                    background: activeTab === id ? 'rgba(0, 242, 254, 0.1)' : 'transparent',
-                                    border: activeTab === id ? '1px solid rgba(0, 242, 254, 0.3)' : '1px solid transparent',
-                                    color: activeTab === id ? 'var(--color-accent)' : 'var(--color-text-secondary)',
-                                    fontWeight: activeTab === id ? 600 : 500,
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s',
-                                    outline: 'none'
-                                }}
-                                onMouseEnter={e => { if (activeTab !== id) e.currentTarget.style.color = 'var(--color-text-primary)'; }}
-                                onMouseLeave={e => { if (activeTab !== id) e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
-                            >
-                                <Icon size={16} />
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-
                     {/* Glowing Scan Overlay */}
                     <AgentRediscoveryOverlay
                         isVisible={isSaving}
@@ -1621,36 +1705,42 @@ export default function DashboardPage() {
                                                 </>
                                             ) : (
                                                 <>
-                                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-                                                        <div className="perplexity-dashboard-stat-card">
+                                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px' }}>
+                                                        <div className="perplexity-dashboard-stat-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                                                             <p className="perplexity-dashboard-stat-label">{language === 'en' ? 'Total Addressable Market' : 'စုစုပေါင်း TAM'}</p>
-                                                            <h4 className="perplexity-dashboard-stat-value">{fallbackMarket.tam}</h4>
+                                                            <h4 className="perplexity-dashboard-stat-value" style={{ fontSize: '26px', color: '#FFFFFF', margin: '8px 0' }}>{fallbackMarket.tam}</h4>
+                                                            <span style={{ fontSize: '12px', color: '#94A3B8' }}>
+                                                                {language === 'en' ? `Region: ${activeCountry}` : `ဒေသ: ${activeCountry}`}
+                                                            </span>
                                                         </div>
-                                                        <div className="perplexity-dashboard-stat-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                                            <p className="perplexity-dashboard-stat-label" style={{ marginBottom: 0 }}>{language === 'en' ? 'Market Saturation Index' : 'ဈေးကွက် ပြည့်နှက်မှု အညွှန်းကိန်း'}</p>
-                                                            <div style={{ height: '140px', width: '100%', marginTop: '10px' }}>
-                                                                <ResponsiveContainer width="100%" height="100%">
-                                                                    <PieChart>
-                                                                        <Pie
-                                                                            isAnimationActive={false}
-                                                                            data={[
-                                                                                { name: 'Saturated', value: fallbackMarket.saturation_level },
-                                                                                { name: 'Available', value: 100 - fallbackMarket.saturation_level }
-                                                                            ]}
-                                                                            cx="50%" cy="100%"
-                                                                            startAngle={180} endAngle={0}
-                                                                            innerRadius={70} outerRadius={90}
-                                                                            paddingAngle={2}
-                                                                            dataKey="value"
-                                                                            stroke="none"
-                                                                        >
-                                                                            <Cell fill="var(--color-primary)" />
-                                                                            <Cell fill="rgba(255,255,255,0.05)" />
-                                                                        </Pie>
-                                                                    </PieChart>
-                                                                </ResponsiveContainer>
+                                                        <div className="perplexity-dashboard-stat-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                                <p className="perplexity-dashboard-stat-label" style={{ margin: 0 }}>{language === 'en' ? 'Market Saturation Index' : 'ဈေးကွက် ပြည့်နှက်မှု အညွှန်းကိန်း'}</p>
+                                                                <span style={{
+                                                                    fontSize: '11px',
+                                                                    fontWeight: 700,
+                                                                    padding: '4px 10px',
+                                                                    borderRadius: '999px',
+                                                                    background: fallbackMarket.saturation_level < 35 ? 'rgba(52, 211, 153, 0.14)' : fallbackMarket.saturation_level < 65 ? 'rgba(251, 191, 36, 0.14)' : 'rgba(248, 113, 113, 0.14)',
+                                                                    color: fallbackMarket.saturation_level < 35 ? '#34D399' : fallbackMarket.saturation_level < 65 ? '#FBBF24' : '#F87171',
+                                                                    border: `1px solid ${fallbackMarket.saturation_level < 35 ? 'rgba(52, 211, 153, 0.3)' : fallbackMarket.saturation_level < 65 ? 'rgba(251, 191, 36, 0.3)' : 'rgba(248, 113, 113, 0.3)'}`
+                                                                }}>
+                                                                    {fallbackMarket.saturation_level < 35 ? 'Low Competition' : fallbackMarket.saturation_level < 65 ? 'Moderate' : 'High Competition'}
+                                                                </span>
                                                             </div>
-                                                            <h4 className="perplexity-dashboard-stat-value" style={{ marginTop: '-40px' }}>{fallbackMarket.saturation_level}%</h4>
+                                                            <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
+                                                                <h4 className="perplexity-dashboard-stat-value" style={{ margin: 0, fontSize: '32px', color: '#00F2FE' }}>{fallbackMarket.saturation_level}%</h4>
+                                                                <span style={{ fontSize: '12.5px', color: '#94A3B8' }}>saturated ({100 - fallbackMarket.saturation_level}% open)</span>
+                                                            </div>
+                                                            <div style={{ width: '100%', height: '10px', borderRadius: '999px', background: 'rgba(255, 255, 255, 0.08)', overflow: 'hidden' }}>
+                                                                <div style={{
+                                                                    width: `${Math.min(100, Math.max(0, Number(fallbackMarket.saturation_level) || 0))}%`,
+                                                                    height: '100%',
+                                                                    borderRadius: '999px',
+                                                                    background: 'linear-gradient(90deg, #00F2FE 0%, #6366F1 100%)',
+                                                                    transition: 'width 0.5s ease'
+                                                                }} />
+                                                            </div>
                                                         </div>
                                                     </div>
 
@@ -1820,85 +1910,126 @@ export default function DashboardPage() {
                                                 </>
                                             ) : (
                                                 <>
-                                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-                                                        <div className="perplexity-dashboard-stat-card" style={{ gridColumn: 'span 2' }}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                                                <div>
-                                                                    <p className="perplexity-dashboard-stat-label">{t('dashboard.breakeven')} Timeline</p>
-                                                                    <h4 className="perplexity-dashboard-stat-value" style={{ fontSize: '20px' }}>{fallbackFinance.breakevenMonth} {t('dashboard.months')}</h4>
-                                                                </div>
-                                                                <div style={{ textAlign: 'right' }}>
-                                                                    <p className="perplexity-dashboard-stat-label">{t('dashboard.monthlyRevenue')}</p>
-                                                                    <p style={{ margin: 0, fontSize: '14px', color: '#ffffff', fontWeight: 700 }}>{fallbackFinance.revenueForecast}</p>
-                                                                </div>
-                                                            </div>
-                                                            <div style={{ height: '200px', width: '100%', marginTop: '20px' }}>
-                                                                <ResponsiveContainer width="100%" height="100%">
-                                                                    <AreaChart data={Array.from({ length: (Number(fallbackFinance.breakevenMonth) || 12) + 4 }, (_, i) => ({ month: i === 0 ? 'Start' : `M${i}`, cash: i < (Number(fallbackFinance.breakevenMonth) || 12) ? -2500 * ((Number(fallbackFinance.breakevenMonth) || 12) - i) : 2500 * (i - (Number(fallbackFinance.breakevenMonth) || 12)) }))}>
-                                                                        <defs>
-                                                                            <linearGradient id="colorCash" x1="0" y1="0" x2="0" y2="1">
-                                                                                <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.6} />
-                                                                                <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
-                                                                            </linearGradient>
-                                                                        </defs>
-                                                                        <XAxis dataKey="month" stroke="rgba(255,255,255,0.2)" fontSize={11} tickLine={false} axisLine={false} />
-                                                                        <YAxis stroke="rgba(255,255,255,0.2)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => val === 0 ? '0' : val > 0 ? `+${val}` : val} />
-                                                                        <RechartsTooltip contentStyle={{ backgroundColor: 'var(--color-surface-card)', borderColor: 'var(--color-border-light)', borderRadius: '12px', color: '#fff' }} />
-                                                                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                                                                        <Area isAnimationActive={false} type="monotone" dataKey="cash" stroke="var(--color-primary)" strokeWidth={3} fillOpacity={1} fill="url(#colorCash)" />
-                                                                    </AreaChart>
-                                                                </ResponsiveContainer>
-                                                            </div>
-                                                        </div>
-                                                    </div>
+                                                    {(() => {
+                                                        const beMonth = Math.max(2, Number(fallbackFinance.breakevenMonth) || 6);
+                                                        const totalBurn = fallbackFinance.costBreakdown.reduce((sum, item) => sum + (Number(item.cost) || 0), 0) || 1000000;
+                                                        const cashflowData = Array.from({ length: beMonth + 4 }, (_, i) => {
+                                                            const net = i === 0 ? -totalBurn : Math.round(totalBurn * ((i - beMonth) / beMonth));
+                                                            return { month: i === 0 ? 'Start' : `M${i}`, cash: net };
+                                                        });
+                                                        const fmtCompact = (val) => {
+                                                            if (val === 0) return '0';
+                                                            const abs = Math.abs(val);
+                                                            const sign = val < 0 ? '-' : '+';
+                                                            if (abs >= 1000000) return `${sign}${(abs / 1000000).toFixed(1)}M`;
+                                                            if (abs >= 1000) return `${sign}${Math.round(abs / 1000)}K`;
+                                                            return `${sign}${abs}`;
+                                                        };
+                                                        const paletteColors = ['#00F2FE', '#6366F1', '#A78BFA', '#34D399', '#F59E0B', '#EC4899'];
 
-                                                    {/* Cost table */}
-                                                    <div>
-                                                        <h4 style={{ fontSize: '18px', fontWeight: 900, marginBottom: '16px', color: '#ffffff' }}>{t('dashboard.initialCost')}</h4>
-                                                        <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-                                                            <div style={{ flex: '1 1 300px', height: '300px', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '20px', padding: '20px', border: '1px solid var(--color-border-light)' }}>
-                                                                <ResponsiveContainer width="100%" height="100%">
-                                                                    <PieChart>
-                                                                        <Pie
-                                                                            isAnimationActive={false}
-                                                                            data={fallbackFinance.costBreakdown.map(i => ({ name: i.item, value: Number(i.cost) || 0 }))}
-                                                                            cx="50%" cy="50%"
-                                                                            innerRadius={70} outerRadius={95}
-                                                                            paddingAngle={4}
-                                                                            dataKey="value"
-                                                                            stroke="none"
-                                                                        >
-                                                                            {fallbackFinance.costBreakdown.map((_, index) => (
-                                                                                <Cell key={`cell-${index}`} fill={['#6366F1', '#8B5CF6', '#EC4899', '#14B8A6', '#F59E0B', '#3B82F6'][index % 6]} />
-                                                                            ))}
-                                                                        </Pie>
-                                                                        <RechartsTooltip
-                                                                            contentStyle={{ backgroundColor: 'var(--color-surface-card)', borderColor: 'var(--color-border-light)', borderRadius: '12px', color: '#fff' }}
-                                                                            itemStyle={{ color: '#fff' }}
-                                                                        />
-                                                                    </PieChart>
-                                                                </ResponsiveContainer>
-                                                            </div>
-                                                            <div className="perplexity-dashboard-table-container" style={{ flex: '2 1 400px' }}>
-                                                                <table className="perplexity-dashboard-table">
-                                                                    <thead>
-                                                                        <tr className="perplexity-dashboard-table-header-row">
-                                                                            <th className="perplexity-dashboard-table-header-cell">{language === 'en' ? 'Expense Item' : 'အသုံးစရိတ် အမျိုးအစား'}</th>
-                                                                            <th className="perplexity-dashboard-table-header-cell" style={{ textAlign: 'right' }}>{language === 'en' ? 'Cost' : 'ကုန်ကျစရိတ်'} ({getCurrencySymbol() === 'MMK' ? 'MMK' : '$'})</th>
-                                                                        </tr>
-                                                                    </thead>
-                                                                    <tbody>
-                                                                        {fallbackFinance.costBreakdown.map((item, idx) => (
-                                                                            <tr key={idx} className="perplexity-dashboard-table-row">
-                                                                                <td className="perplexity-dashboard-table-cell" style={{ color: 'var(--color-text-secondary)' }}>{item.item}</td>
-                                                                                <td className="perplexity-dashboard-table-cell" style={{ textAlign: 'right', fontWeight: 700, color: '#ffffff' }}>{formatCost(item.cost)}</td>
-                                                                            </tr>
-                                                                        ))}
-                                                                    </tbody>
-                                                                </table>
-                                                            </div>
-                                                        </div>
-                                                    </div>
+                                                        return (
+                                                            <>
+                                                                <div className="perplexity-dashboard-stat-card">
+                                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
+                                                                        <div>
+                                                                            <p className="perplexity-dashboard-stat-label">{t('dashboard.breakeven')} Timeline</p>
+                                                                            <h4 className="perplexity-dashboard-stat-value" style={{ fontSize: '26px', color: '#34D399', margin: '4px 0 0' }}>Month {beMonth}</h4>
+                                                                        </div>
+                                                                        <div style={{ textAlign: 'right', maxWidth: '460px' }}>
+                                                                            <p className="perplexity-dashboard-stat-label">{t('dashboard.monthlyRevenue')}</p>
+                                                                            <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#E2E8F0', fontWeight: 600, lineHeight: 1.4 }}>{fallbackFinance.revenueForecast}</p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div style={{ height: '220px', width: '100%', marginTop: '20px' }}>
+                                                                        <ResponsiveContainer width="100%" height="100%">
+                                                                            <AreaChart data={cashflowData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                                                                                <defs>
+                                                                                    <linearGradient id="colorCash" x1="0" y1="0" x2="0" y2="1">
+                                                                                        <stop offset="5%" stopColor="#00F2FE" stopOpacity={0.45} />
+                                                                                        <stop offset="95%" stopColor="#6366F1" stopOpacity={0.02} />
+                                                                                    </linearGradient>
+                                                                                </defs>
+                                                                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                                                                                <XAxis dataKey="month" stroke="rgba(255,255,255,0.35)" fontSize={11} tickLine={false} axisLine={false} />
+                                                                                <YAxis stroke="rgba(255,255,255,0.35)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={fmtCompact} width={54} />
+                                                                                <ReferenceLine y={0} stroke="rgba(52, 211, 153, 0.5)" strokeDasharray="4 4" />
+                                                                                <RechartsTooltip
+                                                                                    formatter={(value) => [formatCost(value), 'Net Cashflow']}
+                                                                                    contentStyle={{ backgroundColor: '#0F172A', borderColor: 'rgba(0, 242, 254, 0.25)', borderRadius: '12px', color: '#F8FAFC', fontSize: '13px' }}
+                                                                                />
+                                                                                <Area isAnimationActive={false} type="monotone" dataKey="cash" stroke="#00F2FE" strokeWidth={2.5} fillOpacity={1} fill="url(#colorCash)" />
+                                                                            </AreaChart>
+                                                                        </ResponsiveContainer>
+                                                                    </div>
+                                                                </div>
+
+                                                                {/* Cost Breakdown Donut + Table */}
+                                                                <div>
+                                                                    <h4 style={{ fontSize: '18px', fontWeight: 900, marginBottom: '16px', color: '#ffffff' }}>{t('dashboard.initialCost')}</h4>
+                                                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', alignItems: 'start' }}>
+                                                                        <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '20px', padding: '20px', border: '1px solid var(--color-border-light)' }}>
+                                                                            <div style={{ height: '210px', width: '100%' }}>
+                                                                                <ResponsiveContainer width="100%" height="100%">
+                                                                                    <PieChart>
+                                                                                        <Pie
+                                                                                            isAnimationActive={false}
+                                                                                            data={fallbackFinance.costBreakdown.map(i => ({ name: i.item, value: Number(i.cost) || 0 }))}
+                                                                                            cx="50%" cy="50%"
+                                                                                            innerRadius={58} outerRadius={84}
+                                                                                            paddingAngle={4}
+                                                                                            dataKey="value"
+                                                                                            stroke="none"
+                                                                                        >
+                                                                                            {fallbackFinance.costBreakdown.map((_, index) => (
+                                                                                                <Cell key={`cell-${index}`} fill={paletteColors[index % paletteColors.length]} />
+                                                                                            ))}
+                                                                                        </Pie>
+                                                                                        <RechartsTooltip
+                                                                                            formatter={(value) => formatCost(value)}
+                                                                                            contentStyle={{ backgroundColor: '#0F172A', borderColor: 'rgba(255,255,255,0.12)', borderRadius: '12px', color: '#fff', fontSize: '13px' }}
+                                                                                            itemStyle={{ color: '#fff' }}
+                                                                                        />
+                                                                                    </PieChart>
+                                                                                </ResponsiveContainer>
+                                                                            </div>
+                                                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '12px' }}>
+                                                                                {fallbackFinance.costBreakdown.map((item, index) => {
+                                                                                    const pct = totalBurn > 0 ? Math.round(((Number(item.cost) || 0) / totalBurn) * 100) : 0;
+                                                                                    return (
+                                                                                        <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12.5px', gap: '8px' }}>
+                                                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                                                                                <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: paletteColors[index % paletteColors.length], flexShrink: 0 }} />
+                                                                                                <span style={{ color: '#CBD5E1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.item}</span>
+                                                                                            </div>
+                                                                                            <span style={{ color: '#F8FAFC', fontWeight: 700, flexShrink: 0 }}>{pct}%</span>
+                                                                                        </div>
+                                                                                    );
+                                                                                })}
+                                                                            </div>
+                                                                        </div>
+                                                                        <div className="perplexity-dashboard-table-container">
+                                                                            <table className="perplexity-dashboard-table">
+                                                                                <thead>
+                                                                                    <tr className="perplexity-dashboard-table-header-row">
+                                                                                        <th className="perplexity-dashboard-table-header-cell">{language === 'en' ? 'Expense Item' : 'အသုံးစရိတ် အမျိုးအစား'}</th>
+                                                                                        <th className="perplexity-dashboard-table-header-cell" style={{ textAlign: 'right' }}>{language === 'en' ? 'Cost' : 'ကုန်ကျစရိတ်'} ({getCurrencySymbol() === 'MMK' ? 'MMK' : '$'})</th>
+                                                                                    </tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                    {fallbackFinance.costBreakdown.map((item, idx) => (
+                                                                                        <tr key={idx} className="perplexity-dashboard-table-row">
+                                                                                            <td className="perplexity-dashboard-table-cell" style={{ color: 'var(--color-text-secondary)' }}>{item.item}</td>
+                                                                                            <td className="perplexity-dashboard-table-cell" style={{ textAlign: 'right', fontWeight: 700, color: '#ffffff' }}>{formatCost(item.cost)}</td>
+                                                                                        </tr>
+                                                                                    ))}
+                                                                                </tbody>
+                                                                            </table>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </>
+                                                        );
+                                                    })()}
 
                                                     <div className="perplexity-dashboard-glass-box">
                                                         <h4 style={{ fontSize: '16px', fontWeight: 900, marginBottom: '12px', color: '#ffffff' }}>{language === 'en' ? 'Pricing & Subscription Tiers' : 'စျေးနှုန်းနှင့် လစဉ်ကြေး သတ်မှတ်ချက်များ'}</h4>

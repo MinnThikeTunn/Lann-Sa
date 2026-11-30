@@ -28,12 +28,14 @@ export default function SpecializedAgentsPage() {
         refinedConcept,
         startupIdea,
         updateVerifiedBlueprint,
+        generateAndSaveFullBlueprint,
         setActiveStep,
         getApiKey
     } = useWorkflow();
     const { language } = useLanguage();
 
     const [error, setError] = useState(null);
+    const [isGeneratingBlueprint, setIsGeneratingBlueprint] = useState(false);
     const [activeSpeaker, setActiveSpeaker] = useState('market'); // 'market', 'finance', 'both', 'idle'
     const [consensusScore, setConsensusScore] = useState(38);
     const [consensusReached, setConsensusReached] = useState(false);
@@ -205,11 +207,21 @@ export default function SpecializedAgentsPage() {
         }
     };
 
-    const handleProceedBlueprint = () => {
-        if (!consensusReached || !verifiedPayload) return;
-        updateVerifiedBlueprint(verifiedPayload);
-        setActiveStep('dashboard');
-        router.push('/dashboard');
+    const handleProceedBlueprint = async () => {
+        if (!consensusReached || !verifiedPayload || isGeneratingBlueprint) return;
+        setIsGeneratingBlueprint(true);
+        try {
+            updateVerifiedBlueprint(verifiedPayload);
+            const savedIdeaId = await generateAndSaveFullBlueprint(verifiedPayload);
+            setActiveStep('dashboard');
+            router.push(savedIdeaId ? `/dashboard?ideaId=${savedIdeaId}` : '/dashboard');
+        } catch (err) {
+            console.error("Failed to generate full blueprint:", err);
+            setActiveStep('dashboard');
+            router.push('/dashboard');
+        } finally {
+            setIsGeneratingBlueprint(false);
+        }
     };
 
     return (
@@ -806,17 +818,21 @@ export default function SpecializedAgentsPage() {
                 <div className="proceed-btn-wrapper">
                     <button 
                         onClick={handleProceedBlueprint}
-                        disabled={!consensusReached}
+                        disabled={!consensusReached || isGeneratingBlueprint}
                         className="proceed-btn inner-glow" 
                         style={{
                             backgroundImage: consensusReached ? 'linear-gradient(to right, #34D399, #10B981)' : 'linear-gradient(to right, #34343d, #464554)',
                             color: consensusReached ? '#064E3B' : '#908fa0',
                             boxShadow: consensusReached ? '0 0 25px rgba(52, 211, 153, 0.4)' : 'none',
-                            cursor: consensusReached ? 'pointer' : 'not-allowed',
-                            opacity: consensusReached ? 1 : 0.6
+                            cursor: consensusReached && !isGeneratingBlueprint ? 'pointer' : 'not-allowed',
+                            opacity: consensusReached ? (isGeneratingBlueprint ? 0.85 : 1) : 0.6
                         }}
                     >
-                        {consensusReached ? 'Proceed To Blueprint →' : 'Awaiting Debate Consensus...'}
+                        {isGeneratingBlueprint
+                            ? 'Generating AI Blueprint...'
+                            : consensusReached
+                                ? 'Proceed To Blueprint →'
+                                : 'Awaiting Debate Consensus...'}
                     </button>
                 </div>
             </div>
