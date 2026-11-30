@@ -512,11 +512,10 @@ export function WorkflowProvider({ children }) {
   };
 
   /**
-   * Generates all 7 AI agent deliverables from the user's real idea + WarRoom consensus,
-   * saves them to Neon Postgres under a persistent idea_id, and returns the ideaId.
+   * Generates all 7 AI agent deliverables on the server (/api/generate-blueprint),
+   * persists them to Neon Postgres under a persistent idea_id, and hydrates client state.
    */
   const generateAndSaveFullBlueprint = async (verifiedPayload = null) => {
-    const key = getApiKey();
     let ideaId = currentIdeaId || localStorage.getItem(CURRENT_IDEA_ID_KEY);
     if (!ideaId) {
       ideaId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `idea_${Date.now()}`;
@@ -529,136 +528,37 @@ export function WorkflowProvider({ children }) {
       verifiedPayload?.consensus_strategic_narrative?.improved_summary ||
       'Startup concept';
 
-    const activeInfo = {
-      ...(businessInfo || {}),
-      company_name: verifiedPayload?.company_name || businessInfo?.company_name || businessInfo?.title,
-    };
-
     try {
-      // 1. Refinement Agent
-      const refinedResult = await runRefinementAgent(activeIdeaText, activeInfo, key, language);
-      setRefinedConcept(refinedResult);
-      await persistAgentOutput(
-        'agent_refinements',
-        refinedResult,
-        (output) => ({
-          thinking: output.thinking || '',
-          concept: output.concept || activeIdeaText,
-          improved_summary: output.improved_summary || verifiedPayload?.company_name || activeIdeaText,
-          key_differentiators: output.key_differentiators || [],
-          target_audience_refined: output.target_audience_refined || '',
+      const res = await fetch('/api/generate-blueprint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ideaId,
+          rawIdea: activeIdeaText,
+          businessInfo: businessInfo || {},
+          verifiedPayload,
+          language,
         }),
-        ideaId
-      );
+      });
 
-      // 2. Market Research Agent
-      const researchResult = await runMarketResearchAgent(refinedResult, activeInfo, key, language);
-      setMarketResearch(researchResult);
-      await persistAgentOutput(
-        'agent_market_research',
-        researchResult,
-        (output) => ({
-          thinking: output.thinking || '',
-          markdown_deliverable: output.markdown_deliverable || '',
-          tam: output.tam || '',
-          competitors: output.competitors || [],
-          opportunities: output.opportunities || [],
-          saturation_level: output.saturation_level ?? 0,
-          target_personas: output.target_personas || [],
-        }),
-        ideaId
-      );
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Server blueprint generation failed');
+      }
 
-      // 3. Finance, Brand, Website, Marketing in parallel
-      const [financeRes, brandRes, websiteRes, marketingRes] = await Promise.all([
-        runFinanceAgent(refinedResult, activeInfo, researchResult, key, language),
-        runBrandAgent(refinedResult, activeInfo, key, language),
-        runWebsiteAgent(refinedResult, activeInfo, { palette: { primary: '#1e1b4b', secondary: '#38bdf8' }, names: [activeInfo.company_name || 'Brand'] }, key, language),
-        runMarketingAgent(refinedResult, activeInfo, researchResult, key, language),
-      ]);
+      const data = await res.json();
+      const resolvedId = data.ideaId || ideaId;
+      updateCurrentIdeaId(resolvedId);
 
-      setFinanceModel(financeRes);
-      setBrandPackage(brandRes);
-      setDigitalPresence(websiteRes);
-      setGrowthPlan(marketingRes);
+      if (data.refinedConcept) setRefinedConcept(data.refinedConcept);
+      if (data.marketResearch) setMarketResearch(data.marketResearch);
+      if (data.financeModel) setFinanceModel(data.financeModel);
+      if (data.brandPackage) setBrandPackage(data.brandPackage);
+      if (data.digitalPresence) setDigitalPresence(data.digitalPresence);
+      if (data.growthPlan) setGrowthPlan(data.growthPlan);
+      if (data.businessPlan) setBusinessPlan(data.businessPlan);
 
-      await Promise.all([
-        persistAgentOutput(
-          'agent_finance_models',
-          financeRes,
-          (output) => ({
-            thinking: output.thinking || '',
-            markdown_deliverable: output.markdown_deliverable || '',
-            cost_breakdown: output.costBreakdown || [],
-            revenue_forecast: output.revenueForecast || '',
-            pricing_strategy: output.pricingStrategy || '',
-            breakeven_month: output.breakevenMonth || 0,
-          }),
-          ideaId
-        ),
-        persistAgentOutput(
-          'agent_brand_packages',
-          brandRes,
-          (output) => ({
-            thinking: output.thinking || '',
-            markdown_deliverable: output.markdown_deliverable || '',
-            names: output.names || [],
-            tagline: output.tagline || '',
-            voice: output.voice || '',
-            palette: output.palette || {},
-            logo_concept: output.logoConcept || '',
-          }),
-          ideaId
-        ),
-        persistAgentOutput(
-          'agent_digital_presence',
-          websiteRes,
-          (output) => ({
-            thinking: output.thinking || '',
-            markdown_deliverable: output.markdown_deliverable || '',
-            landing_page_outline: output.landingPageOutline || [],
-            features: output.features || [],
-            stack: output.stack || [],
-          }),
-          ideaId
-        ),
-        persistAgentOutput(
-          'agent_growth_plans',
-          marketingRes,
-          (output) => ({
-            thinking: output.thinking || '',
-            markdown_deliverable: output.markdown_deliverable || '',
-            channels: output.channels || [],
-            acquisition_plan: output.acquisitionPlan || '',
-            roadmap_90_day: output.roadmap90Day || [],
-          }),
-          ideaId
-        ),
-      ]);
-
-      // 4. Business Plan Integrator
-      const bizPlanResult = await runBusinessAgent(
-        refinedResult,
-        researchResult,
-        financeRes,
-        brandRes,
-        websiteRes,
-        marketingRes,
-        key,
-        language
-      );
-      setBusinessPlan(bizPlanResult);
-      await persistAgentOutput(
-        'agent_business_plans',
-        bizPlanResult,
-        (output) => ({
-          thinking: output.thinking || '',
-          lean_canvas_markdown: output.lean_canvas_markdown || '',
-        }),
-        ideaId
-      );
-
-      return ideaId;
+      return resolvedId;
     } catch (err) {
       console.error('generateAndSaveFullBlueprint failed:', err);
       return ideaId;
